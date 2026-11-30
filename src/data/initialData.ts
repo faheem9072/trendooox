@@ -1,0 +1,83 @@
+import type { Product, SiteSettings } from '../types';
+
+export const INITIAL_PRODUCTS: Product[] = [
+  {
+    id: 'fan',
+    name: 'TRENDOOOX Premium 4-Blade X-Design LED Ceiling Fan',
+    tagline: 'Balanced 4-blade X-form architecture with integrated LED matrix.',
+    shortDescription: 'A modern X-shaped four-blade LED ceiling fan featuring a premium black finish and distinctive contemporary design.',
+    fullDescription: 'The TRENDOOOX Premium 4-Blade X-Design LED Ceiling Fan, presented by Triaqoon Dynasty, embodies the brand philosophy: Enjoy The Trend. Engineered with balanced X-geometry, four aerofoil blades incorporate streamlined LED arrays radiating from the central high-torque drive hub. The satin obsidian black finish complements tactile royal blue neumorphic living spaces, delivering both dynamic air circulation and futuristic ambient lighting.',
+    price: 18999,
+    originalPrice: 22499,
+    stock: 12,
+    isActive: true,
+    images: [
+      '/assets/fan_x_front.png',
+      '/assets/fan_side_angle.png',
+      '/assets/fan_video_poster.png',
+      '/assets/fan_video_frame2.png',
+    ],
+    video: '/assets/fan_video.mp4',
+    videoPoster: '/assets/fan_video_poster.png',
+    specifications: [
+      { label: 'Blade Geometry', value: '4-Blade Balanced X-Form Architecture' },
+      { label: 'Finish & Color', value: 'Obsidian Matte Black' },
+      { label: 'Lighting Source', value: 'Integrated High-Density Blade LED Matrix' },
+      { label: 'Mounting Structure', value: 'Heavy-Duty Reinforced Circular Hub' },
+      { label: 'Visual Modes', value: 'Ambient Illumination & High-Speed LED Display Effect' },
+      { label: 'Control & Operation', value: 'Compatible with Neumorphic Smart Panel & wall controls' },
+    ],
+    highlights: [
+      'Original 4-blade balanced X-shaped aerodynamic form',
+      'Integrated LED illumination track along each blade profile',
+      'Premium matte black architectural chassis',
+      'Low acoustic signature motor drive hub',
+    ],
+  },
+  {
+    id: 'spotlight',
+    name: 'TRENDOOOX Premium 35W LED Spotlight',
+    tagline: 'Precision 35W directional spotlight with ribbed cooling body.',
+    power: '35W',
+    shortDescription: 'A premium black LED spotlight featuring a cylindrical lens, ribbed cooling body and adjustable mounting bracket.',
+    fullDescription: 'The TRENDOOOX Premium 35W LED Spotlight by Triaqoon Dynasty is engineered for high-performance architectural and directional illumination. Built around a precision cylindrical optical lens and heavy-duty ribbed cooling body, it ensures continuous thermal dissipation and sustained luminous output. The dual-pivot adjustable mounting bracket provides complete directional flexibility for walls, ceilings, and showcase environments.',
+    price: 6499,
+    originalPrice: 7999,
+    stock: 24,
+    isActive: true,
+    images: [
+      '/assets/spotlight_main.png',
+    ],
+    specifications: [
+      { label: 'Rated Power', value: '35W High-Output LED Core' },
+      { label: 'Optical System', value: 'Precision Cylindrical Optical Lens' },
+      { label: 'Chassis Design', value: 'Extruded Ribbed Aluminum Cooling Body' },
+      { label: 'Mounting Hardware', value: 'Dual-Axis Adjustable Bracket with Base Flange' },
+      { label: 'Exterior Finish', value: 'Hard-Anodized Architectural Black' },
+      { label: 'Tilt & Angle', value: 'Multi-Directional Pivot with Thumb Lock Screws' },
+    ],
+    highlights: [
+      '35W calibrated directional LED illumination',
+      'Multi-fin ribbed cooling chassis for rapid heat dissipation',
+      'Dual-axis heavy-duty adjustable mounting bracket',
+      'Precision optical front lens assembly',
+    ],
+  },
+];
+
+export const INITIAL_SETTINGS: SiteSettings = {
+  brandName: 'TRENDOOOX',
+  parentBrand: 'by TRIAQOON DYNASTY',
+  tagline: 'ENJOY THE TREND',
+  heroHeadline: 'Power Meets Elegance.',
+  heroSubtext: 'Discover the next dimension of modern lighting and innovative aerodynamic technology with royal electronic blue neumorphism.',
+  announcementText: 'TRENDOOOX Official Launch — Enjoy The Trend • Complimentary Insured Express Shipping on all Flagship Hardware.',
+  showAnnouncement: true,
+  whatsappNumber: '+91 98765 43210',
+  contactEmail: 'concierge@trendooox.com',
+  contactAddress: 'Triaqoon Dynasty Innovation Tower, Sector 24, Tech District',
+  deliveryCharge: 0,
+  codEnabled: true,
+  upiId: 'trendooox@upi',
+  adminPasskey: 'admin123',
+};
