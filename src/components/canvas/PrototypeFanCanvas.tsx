@@ -339,10 +339,10 @@ export const PrototypeFanCanvas: React.FC<PrototypeFanCanvasProps> = ({
       if (e > 0.35) {
         const al = (e - 0.35) / 0.65;
         const nm = ['Back plate', 'LED blades', 'Motor', 'Hologram'];
-        const nr = W < 700;
+        const nr = W < 768;
         c.save();
         c.globalAlpha = al;
-        c.font = `${nr ? 11 : 14}px system-ui, -apple-system, sans-serif`;
+        c.font = `${nr ? 10 : 14}px system-ui, -apple-system, sans-serif`;
         c.strokeStyle = 'rgba(140,200,255,.6)';
         c.fillStyle = '#dbe8ff';
         for (let k = 0; k < 4; k++) {
@@ -350,8 +350,8 @@ export const PrototypeFanCanvas: React.FC<PrototypeFanCanvasProps> = ({
           const lx = x + p[0] * Math.cos(tl);
           const ly = y + p[1];
           const sd = k % 2 ? 1 : -1;
-          const ex = x + sd * R * (nr ? 1.05 : 1.3);
-          const ey = ly + (k - 1.5) * R * 0.02;
+          const ex = x + sd * R * (nr ? 0.95 : 1.3);
+          const ey = ly + (k - 1.5) * R * (nr ? 0.015 : 0.02);
 
           c.beginPath();
           c.moveTo(lx, ly);
@@ -359,13 +359,13 @@ export const PrototypeFanCanvas: React.FC<PrototypeFanCanvasProps> = ({
           c.stroke();
 
           c.beginPath();
-          c.arc(lx, ly, 3, 0, 7);
+          c.arc(lx, ly, nr ? 2.5 : 3, 0, 7);
           c.fillStyle = '#4cc9ff';
           c.fill();
 
           c.fillStyle = '#dbe8ff';
           c.textAlign = sd > 0 ? 'left' : 'right';
-          c.fillText(nm[k], ex + sd * 6, ey + 4);
+          c.fillText(nm[k], ex + sd * (nr ? 4 : 6), ey + 4);
         }
         c.restore();
       }
@@ -430,13 +430,15 @@ export const PrototypeFanCanvas: React.FC<PrototypeFanCanvasProps> = ({
       const e = s[5];
       const h = s[6];
 
-      const nar = W < 700;
+      const nar = W < 768;
       if (nar) {
         fx = 0.5;
-        fy = 0.3 + (fy - 0.5) * 0.25;
+        // Position gracefully in upper portion on mobile (22% to 28% of height)
+        fy = 0.24 + (fy - 0.5) * 0.12;
       }
 
-      const R = (nar ? W * 0.36 : Math.min(W, H) * 0.3) * sc;
+      // Responsive radius: scales with both width and height on mobile so it never collides with text
+      const R = (nar ? Math.min(W * 0.32, H * 0.18) : Math.min(W, H) * 0.3) * sc;
       const x = fx * W;
       const y = fy * H + Math.sin(t * 1.3) * R * 0.05;
 
