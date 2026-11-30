@@ -52,7 +52,7 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-[var(--neu-bg)] text-[var(--neu-text-primary)] flex flex-col justify-between selection:bg-[var(--neu-accent)] selection:text-white transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#04050c] text-[#e9f0ff] flex flex-col justify-between selection:bg-[#4cc9ff] selection:text-[#04050c] transition-colors duration-300">
       {/* Top Floating Neumorphic Navigation Bar */}
       <Navbar />
 

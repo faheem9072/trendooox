@@ -16,6 +16,8 @@ import {
   ExternalLink,
   Download,
   AlertTriangle,
+  Upload,
+  Sparkles,
 } from 'lucide-react';
 
 export const AdminDashboard: React.FC = () => {
@@ -37,12 +39,46 @@ export const AdminDashboard: React.FC = () => {
 
   const [passkeyInput, setPasskeyInput] = useState('');
   const [loginError, setLoginError] = useState(false);
-  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'website' | 'database'>('products');
+  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'website' | 'database' | 'hologram'>('products');
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
 
   const [selectedProduct, setSelectedProduct] = useState<Product>(products[0]);
   const [localSettings, setLocalSettings] = useState(settings);
   const [orderFilter, setOrderFilter] = useState<string>('all');
+
+  // Custom Hologram Logo state
+  const [currentHoloLogo, setCurrentHoloLogo] = useState<string | null>(() => {
+    return typeof window !== 'undefined' ? localStorage.getItem('trendooox_custom_hologram_logo') : null;
+  });
+  const [holoUploadPreview, setHoloUploadPreview] = useState<string | null>(null);
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setHoloUploadPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveHologramLogo = () => {
+    if (holoUploadPreview) {
+      localStorage.setItem('trendooox_custom_hologram_logo', holoUploadPreview);
+      setCurrentHoloLogo(holoUploadPreview);
+      setHoloUploadPreview(null);
+      window.dispatchEvent(new Event('trendooox_logo_updated'));
+      showNotification('Custom hologram logo saved! Check the 3D fan on the storefront.');
+    }
+  };
+
+  const handleResetHologramLogo = () => {
+    localStorage.removeItem('trendooox_custom_hologram_logo');
+    setCurrentHoloLogo(null);
+    setHoloUploadPreview(null);
+    window.dispatchEvent(new Event('trendooox_logo_updated'));
+    showNotification('Reset to official TRENDOOOX holographic emblem.');
+  };
 
   const showNotification = (msg: string) => {
     setSaveSuccessMsg(msg);
@@ -270,6 +306,18 @@ export const AdminDashboard: React.FC = () => {
         >
           <Database className="w-3.5 h-3.5" />
           <span>Vercel & Data Sync</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('hologram')}
+          className={`px-5 py-2 rounded-full text-xs font-mono font-bold tracking-wider uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'hologram'
+              ? 'bg-[#17191B] text-white shadow-sm'
+              : 'text-[#85898B] hover:text-[#17191B]'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5 text-[#4cc9ff]" />
+          <span>Hologram Logo</span>
         </button>
       </div>
 
@@ -744,6 +792,135 @@ export const AdminDashboard: React.FC = () => {
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset Demo Store</span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================
+          TAB 5: HOLOGRAM LOGO & CANVAS MEDIA UPLOADER
+         =================================================== */}
+      {activeTab === 'hologram' && (
+        <div className="space-y-8">
+          <div className="p-7 sm:p-9 rounded-3xl bg-white/85 border border-[#17191B]/08 shadow-sm">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-2xl bg-[#04050c] text-[#4cc9ff] flex items-center justify-center border border-[#4cc9ff]/30 shadow-md">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#4cc9ff]">
+                  3D HOLOGRAM FAN MEDIA
+                </span>
+                <h2 className="editorial-title text-2xl font-bold text-[#17191B]">
+                  Hologram Logo Customizer
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-sm text-[#85898B] leading-relaxed mb-8 max-w-2xl">
+              Upload any brand logo, monogram, or promotional graphic as a transparent PNG. It will float, rotate, and shimmer in full holographic neon within the 3D fan canvas on Section 1 of the homepage.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+              {/* Left Column: Live Hologram Preview Box */}
+              <div className="p-6 rounded-3xl bg-[#04050c] border border-white/10 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[320px]">
+                {/* Radial Glow */}
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(76,201,255,0.25)_0%,rgba(184,107,255,0.1)_45%,transparent_70%)] pointer-events-none" />
+
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="w-32 h-32 rounded-full border border-[#4cc9ff]/40 p-3 flex items-center justify-center bg-white/[0.04] shadow-[0_0_30px_rgba(76,201,255,0.35)] mb-4">
+                    {holoUploadPreview ? (
+                      <img
+                        src={holoUploadPreview}
+                        alt="Uploaded Preview"
+                        className="w-full h-full object-contain filter drop-shadow-[0_0_12px_#4cc9ff]"
+                      />
+                    ) : currentHoloLogo ? (
+                      <img
+                        src={currentHoloLogo}
+                        alt="Current Custom Logo"
+                        className="w-full h-full object-contain filter drop-shadow-[0_0_12px_#4cc9ff]"
+                      />
+                    ) : (
+                      <img
+                        src="/logos/emblem.png"
+                        alt="Official TRENDOOOX Emblem"
+                        className="w-full h-full object-contain filter drop-shadow-[0_0_12px_#4cc9ff]"
+                      />
+                    )}
+                  </div>
+
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#4cc9ff]">
+                    {holoUploadPreview ? 'Staged Preview' : currentHoloLogo ? 'Custom Logo Active' : 'Official TRENDOOOX Emblem Active'}
+                  </span>
+                  <p className="text-[11px] text-[#7d8bb0] mt-1 max-w-[240px]">
+                    Rendered with 3D POV persistence, tilt dynamics, and motion blur trails.
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Column: Upload Controls */}
+              <div className="space-y-6">
+                <div className="p-6 rounded-3xl border border-dashed border-[#17191B]/20 bg-[#F8F6F0]/60 hover:border-[#4cc9ff] transition-all">
+                  <label className="flex flex-col items-center justify-center cursor-pointer py-4">
+                    <Upload className="w-8 h-8 text-[#4cc9ff] mb-2" />
+                    <span className="text-sm font-bold text-[#17191B] mb-1">
+                      Choose PNG File with Transparency
+                    </span>
+                    <span className="text-xs text-[#85898B]">
+                      Recommended size: 500x500px or higher • PNG, WEBP, SVG
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/webp,image/svg+xml"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {holoUploadPreview && (
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleSaveHologramLogo}
+                      className="flex-1 py-3 px-6 rounded-full bg-gradient-to-r from-[#4cc9ff] to-[#b86bff] text-[#04050c] font-bold text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-[0_0_20px_rgba(76,201,255,0.4)] cursor-pointer"
+                    >
+                      Save & Apply to 3D Fan
+                    </button>
+                    <button
+                      onClick={() => setHoloUploadPreview(null)}
+                      className="py-3 px-5 rounded-full border border-[#17191B]/15 text-xs font-bold text-[#85898B] hover:text-[#17191B] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+                <div className="pt-4 border-t border-[#17191B]/08 flex flex-wrap gap-3 items-center justify-between">
+                  <div className="text-xs text-[#85898B]">
+                    <span>Current Mode: </span>
+                    <b className="text-[#17191B]">
+                      {currentHoloLogo ? 'Custom Client Graphic' : 'Official Brand Emblem'}
+                    </b>
+                  </div>
+
+                  {currentHoloLogo && (
+                    <button
+                      onClick={handleResetHologramLogo}
+                      className="px-4 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Reset to Official Emblem</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#04050c]/05 border border-[#17191B]/08 text-xs text-[#85898B] space-y-1">
+                  <p className="font-semibold text-[#17191B]">Quick Tip for Best Results:</p>
+                  <p>• Use transparent backgrounds so only your logo floats in the air.</p>
+                  <p>• High-contrast light, white, or neon artwork looks brightest on the fan.</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

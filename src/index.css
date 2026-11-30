@@ -2,6 +2,12 @@
 
 @layer base {
   :root {
+    /* Prototype Dark Neon Identity */
+    --proto-bg: #04050c;
+    --proto-fg: #e9f0ff;
+    --proto-ac: #4cc9ff;
+    --proto-ac2: #b86bff;
+
     /* Exact Luxury Brand Palette */
     --lux-graphite: #17191B;
     --lux-graphite-elevated: #222528;
@@ -25,21 +31,20 @@
 
   html {
     scroll-behavior: smooth;
-    background-color: var(--lux-ivory);
-    color: var(--lux-graphite);
-    font-family: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #04050c;
+    color: #e9f0ff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
   body {
-    background-color: var(--lux-ivory);
-    color: var(--lux-graphite);
+    background-color: #04050c;
+    color: #e9f0ff;
     overflow-x: hidden;
     min-height: 100vh;
     margin: 0;
     padding: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   #root {
@@ -49,7 +54,7 @@
     flex-direction: column;
     margin: 0;
     padding: 0;
-    background-color: var(--lux-ivory);
+    background-color: #04050c;
   }
 
   /* Sophisticated Brushed Silver Scrollbar */
@@ -203,3 +208,83 @@
   letter-spacing: -0.01em;
   line-height: 1.6;
 }
+
+/* ===================================================
+   EXACT PROTOTYPE CANVA & HERO SECTION STYLES
+   =================================================== */
+
+.proto-section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 0 6vw;
+  position: relative;
+  z-index: 1;
+}
+
+.proto-section.proto-r {
+  justify-content: flex-end;
+}
+
+.proto-section.proto-c {
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 12vh;
+  text-align: center;
+}
+
+.proto-t {
+  max-width: 480px;
+  opacity: 0;
+  transform: translateY(34px);
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.proto-section.in .proto-t {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 700px) {
+  .proto-section,
+  .proto-section.proto-r {
+    align-items: flex-end !important;
+    justify-content: flex-start !important;
+    padding-bottom: 9vh !important;
+  }
+  .proto-section.proto-c {
+    align-items: flex-end !important;
+  }
+  .proto-t {
+    max-width: 100% !important;
+  }
+}
+
+/* Prototype Spinning Blade Thumbnail */
+@keyframes proto-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.proto-thumb {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 0 auto 18px;
+  width: 70%;
+  background: conic-gradient(
+    from 0deg,
+    #4cc9ff,
+    #04050c 20%,
+    #b86bff 40%,
+    #04050c 60%,
+    #4cc9ff 80%,
+    #04050c
+  );
+  animation: proto-spin 2.2s linear infinite;
+  -webkit-mask: radial-gradient(circle, #0000 18%, #000 19%);
+  mask: radial-gradient(circle, #0000 18%, #000 19%);
+  filter: drop-shadow(0 0 18px rgba(76, 201, 255, 0.55));
+}
+
+
