@@ -1647,11 +1647,11 @@ export const AdminDashboard: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Supabase Anon Public Key
+                Supabase Publishable / Anon Key
               </label>
               <input
                 type="password"
-                placeholder="eyJhbGciOi..."
+                placeholder="sb_publishable_... or eyJhbGciOi..."
                 value={localSettings.supabaseAnonKey || ''}
                 onChange={(e) =>
                   setLocalSettings({ ...localSettings, supabaseAnonKey: e.target.value })

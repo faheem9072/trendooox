@@ -5,12 +5,26 @@ interface SupabaseConfig {
   anonKey: string;
 }
 
-const getHeaders = (cfg: SupabaseConfig) => ({
-  apikey: cfg.anonKey,
-  Authorization: `Bearer ${cfg.anonKey}`,
-  'Content-Type': 'application/json',
-  Prefer: 'return=minimal',
-});
+const normalizeSupabaseUrl = (rawUrl: string): string => {
+  return rawUrl
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/rest\/v1$/i, '');
+};
+
+const getHeaders = (cfg: SupabaseConfig): Record<string, string> => {
+  const key = cfg.anonKey.trim();
+  const headers: Record<string, string> = {
+    apikey: key,
+    'Content-Type': 'application/json',
+    Prefer: 'return=minimal',
+  };
+  // Legacy JWT keys (eyJ...) require Bearer token; new sb_publishable_ keys only use apikey
+  if (key.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+};
 
 export const SUPABASE_SCHEMA_SQL = `-- Run this SQL once in Supabase Dashboard -> SQL Editor
 
@@ -44,22 +58,31 @@ alter table findo_orders enable row level security;
 alter table findo_inquiries enable row level security;
 alter table findo_settings enable row level security;
 
+drop policy if exists "Public read/write products" on findo_products;
+drop policy if exists "Public read/write orders" on findo_orders;
+drop policy if exists "Public read/write inquiries" on findo_inquiries;
+drop policy if exists "Public read/write settings" on findo_settings;
+
 create policy "Public read/write products" on findo_products for all using (true) with check (true);
 create policy "Public read/write orders" on findo_orders for all using (true) with check (true);
 create policy "Public read/write inquiries" on findo_inquiries for all using (true) with check (true);
 create policy "Public read/write settings" on findo_settings for all using (true) with check (true);
 `;
 
-export async function testSupabaseConnection(cfg: SupabaseConfig): Promise<{ ok: boolean; error?: string }> {
-  if (!cfg.url || !cfg.anonKey) return { ok: false, error: 'Missing Supabase URL or Anon Key' };
+export async function testSupabaseConnection(
+  cfg: SupabaseConfig
+): Promise<{ ok: boolean; error?: string }> {
+  if (!cfg.url || !cfg.anonKey) {
+    return { ok: false, error: 'Missing Supabase URL or Publishable / Anon Key' };
+  }
   try {
-    const cleanUrl = cfg.url.replace(/\/+$/, '');
+    const cleanUrl = normalizeSupabaseUrl(cfg.url);
     const res = await fetch(`${cleanUrl}/rest/v1/findo_settings?select=id&limit=1`, {
       headers: getHeaders(cfg),
     });
     if (!res.ok) {
       const txt = await res.text();
-      return { ok: false, error: `HTTP ${res.status}: ${txt.slice(0, 120)}` };
+      return { ok: false, error: `HTTP ${res.status}: ${txt.slice(0, 140)}` };
     }
     return { ok: true };
   } catch (err) {
@@ -74,7 +97,7 @@ export async function syncStateToSupabase(
 ) {
   if (!cfg.url || !cfg.anonKey || records.length === 0) return;
   try {
-    const cleanUrl = cfg.url.replace(/\/+$/, '');
+    const cleanUrl = normalizeSupabaseUrl(cfg.url);
     await fetch(`${cleanUrl}/rest/v1/${table}`, {
       method: 'POST',
       headers: {
@@ -94,7 +117,7 @@ export async function fetchTableFromSupabase<T>(
 ): Promise<T[] | null> {
   if (!cfg.url || !cfg.anonKey) return null;
   try {
-    const cleanUrl = cfg.url.replace(/\/+$/, '');
+    const cleanUrl = normalizeSupabaseUrl(cfg.url);
     const res = await fetch(`${cleanUrl}/rest/v1/${table}?select=data`, {
       headers: getHeaders(cfg),
     });
