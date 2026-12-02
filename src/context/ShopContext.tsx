@@ -11,7 +11,12 @@ import type {
   PaymentMethod,
 } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS } from '../data/initialData';
-import { fetchTableFromSupabase, syncStateToSupabase } from '../utils/supabaseClient';
+import {
+  fetchTableFromSupabase,
+  syncStateToSupabase,
+  deleteRecordFromSupabase,
+  clearTableInSupabase,
+} from '../utils/supabaseClient';
 
 interface ShopContextType {
   products: Product[];
@@ -39,6 +44,8 @@ interface ShopContextType {
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
   updatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
   cancelOrder: (orderId: string) => void;
+  deleteOrder: (orderId: string) => void;
+  clearAllOrders: () => void;
 
   inquiries: CustomerInquiry[];
   submitInquiry: (data: {
@@ -413,6 +420,18 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     updateOrderStatus(orderId, 'cancelled');
   };
 
+  const deleteOrder = (orderId: string) => {
+    setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    const cfg = getSupabaseCfg();
+    if (cfg) deleteRecordFromSupabase(cfg, 'findo_orders', orderId);
+  };
+
+  const clearAllOrders = () => {
+    setOrders([]);
+    const cfg = getSupabaseCfg();
+    if (cfg) clearTableInSupabase(cfg, 'findo_orders');
+  };
+
   const submitInquiry = (data: {
     name: string;
     email: string;
@@ -448,6 +467,8 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const deleteInquiry = (id: string) => {
     setInquiries((prev) => prev.filter((inq) => inq.id !== id));
+    const cfg = getSupabaseCfg();
+    if (cfg) deleteRecordFromSupabase(cfg, 'findo_inquiries', id);
   };
 
   const updateSettings = (newSettings: Partial<SiteSettings>) => {
@@ -497,6 +518,8 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         updateOrderStatus,
         updatePaymentStatus,
         cancelOrder,
+        deleteOrder,
+        clearAllOrders,
         inquiries,
         submitInquiry,
         updateInquiryStatus,

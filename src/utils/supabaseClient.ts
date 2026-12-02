@@ -128,3 +128,36 @@ export async function fetchTableFromSupabase<T>(
     return null;
   }
 }
+
+export async function deleteRecordFromSupabase(
+  cfg: SupabaseConfig,
+  table: 'findo_products' | 'findo_orders' | 'findo_inquiries' | 'findo_settings',
+  id: string
+) {
+  if (!cfg.url || !cfg.anonKey || !id) return;
+  try {
+    const cleanUrl = normalizeSupabaseUrl(cfg.url);
+    await fetch(`${cleanUrl}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getHeaders(cfg),
+    });
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function clearTableInSupabase(
+  cfg: SupabaseConfig,
+  table: 'findo_orders' | 'findo_inquiries'
+) {
+  if (!cfg.url || !cfg.anonKey) return;
+  try {
+    const cleanUrl = normalizeSupabaseUrl(cfg.url);
+    await fetch(`${cleanUrl}/rest/v1/${table}?id=neq.__none__`, {
+      method: 'DELETE',
+      headers: getHeaders(cfg),
+    });
+  } catch {
+    // Non-blocking fallback
+  }
+}

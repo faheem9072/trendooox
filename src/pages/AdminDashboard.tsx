@@ -79,6 +79,8 @@ export const AdminDashboard: React.FC = () => {
     updateOrderStatus,
     updatePaymentStatus,
     cancelOrder,
+    deleteOrder,
+    clearAllOrders,
     inquiries,
     updateInquiryStatus,
     deleteInquiry,
@@ -100,6 +102,7 @@ export const AdminDashboard: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product>(products[0]);
   const [localSettings, setLocalSettings] = useState(settings);
   const [orderFilter, setOrderFilter] = useState<string>('all');
+  const [confirmClearOrders, setConfirmClearOrders] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
   const [dbTestStatus, setDbTestStatus] = useState<string>('');
   const [sqlCopied, setSqlCopied] = useState(false);
@@ -964,22 +967,55 @@ export const AdminDashboard: React.FC = () => {
               ))}
             </div>
 
-            <button
-              onClick={() => {
-                const dataStr =
-                  'data:text/json;charset=utf-8,' +
-                  encodeURIComponent(JSON.stringify(orders, null, 2));
-                const a = document.createElement('a');
-                a.href = dataStr;
-                a.download = `findo_orders_${Date.now()}.json`;
-                a.click();
-                showNotification('Orders exported.');
-              }}
-              className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer self-start sm:self-auto"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export Orders JSON</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => {
+                  const dataStr =
+                    'data:text/json;charset=utf-8,' +
+                    encodeURIComponent(JSON.stringify(orders, null, 2));
+                  const a = document.createElement('a');
+                  a.href = dataStr;
+                  a.download = `findo_orders_${Date.now()}.json`;
+                  a.click();
+                  showNotification('Orders exported.');
+                }}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export Orders JSON</span>
+              </button>
+
+              {orders.length > 0 && (
+                confirmClearOrders ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        clearAllOrders();
+                        setConfirmClearOrders(false);
+                        showNotification('All orders deleted.');
+                      }}
+                      className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Confirm Delete All
+                    </button>
+                    <button
+                      onClick={() => setConfirmClearOrders(false)}
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 cursor-pointer"
+                    >
+                      Keep
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setConfirmClearOrders(true)}
+                    className="px-4 py-2 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-xs font-semibold text-red-600 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete All Orders</span>
+                  </button>
+                )
+              )}
+            </div>
           </div>
 
           {filteredOrders.length === 0 ? (
@@ -1064,11 +1100,23 @@ export const AdminDashboard: React.FC = () => {
                             cancelOrder(ord.id);
                             showNotification(`Order ${ord.id} cancelled.`);
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-semibold cursor-pointer"
                         >
                           Cancel
                         </button>
                       )}
+
+                      <button
+                        onClick={() => {
+                          deleteOrder(ord.id);
+                          showNotification(`Order ${ord.id} deleted.`);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                        title="Delete order"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
                     </div>
                   </div>
 
@@ -1646,7 +1694,7 @@ export const AdminDashboard: React.FC = () => {
                 Admin Password
               </label>
               <input
-                type="text"
+                type="password"
                 value={localSettings.adminPasskey}
                 onChange={(e) =>
                   setLocalSettings({ ...localSettings, adminPasskey: e.target.value })
