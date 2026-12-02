@@ -160,6 +160,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   codCharge: 69,
   codEnabled: true,
   upiId: '7025387764@upi',
+  upiQrImage: '',
   razorpayKeyId: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
   razorpayPaymentLink: '',
   adminPasskey: 'admin123',

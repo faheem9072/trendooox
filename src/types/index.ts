@@ -100,6 +100,7 @@ export interface SiteSettings {
   codCharge: number;
   codEnabled: boolean;
   upiId: string;
+  upiQrImage?: string;
   razorpayKeyId: string;
   razorpayPaymentLink: string;
   adminPasskey: string;

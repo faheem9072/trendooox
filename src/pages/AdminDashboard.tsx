@@ -1478,6 +1478,62 @@ export const AdminDashboard: React.FC = () => {
                 onChange={(e) => setLocalSettings({ ...localSettings, upiId: e.target.value })}
                 className="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm font-mono text-[#0F1619]"
               />
+              <span className="text-[11px] text-slate-500 block mt-1">
+                Used to generate exact-amount UPI QR codes automatically at checkout.
+              </span>
+            </div>
+
+            <div className="sm:col-span-2 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold text-[#0F1619] block">
+                    Your Custom UPI QR Code Image (GPay / PhonePe / Paytm QR)
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Optional: Upload your own QR image, or leave empty to auto-generate dynamic exact-amount QR from your UPI ID.
+                  </span>
+                </div>
+                <label className="px-3.5 py-2 rounded-lg bg-[#0F1619] hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-[#65D000]" />
+                  <span>Upload QR Image</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const url = await compressImageToDataUrl(file);
+                      const next = { ...localSettings, upiQrImage: url };
+                      setLocalSettings(next);
+                      updateSettings(next);
+                      showNotification('Uploaded custom UPI QR Code!');
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {localSettings.upiQrImage && (
+                <div className="flex items-center gap-4 pt-2 border-t border-slate-200">
+                  <img
+                    src={localSettings.upiQrImage}
+                    alt="Merchant UPI QR"
+                    className="w-24 h-24 object-contain bg-white border border-slate-200 rounded-lg p-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...localSettings, upiQrImage: '' };
+                      setLocalSettings(next);
+                      updateSettings(next);
+                      showNotification('Removed custom QR — using auto dynamic QR.');
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"
+                  >
+                    Remove Custom QR (Use Auto QR)
+                  </button>
+                </div>
+              )}
             </div>
 
             <div>

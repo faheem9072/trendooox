@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useShop } from '../context/ShopContext';
 import type { CustomerDetails, PaymentMethod, Order } from '../types';
+import QRCode from 'qrcode';
 import {
   ShieldCheck,
   CreditCard,
@@ -12,6 +13,8 @@ import {
   Copy,
   Printer,
   ExternalLink,
+  AlertTriangle,
+  Smartphone,
 } from 'lucide-react';
 
 declare global {
@@ -51,7 +54,10 @@ export const CheckoutPage: React.FC = () => {
   });
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  const [upiTransactionRef, setUpiTransactionRef] = useState('');
+  const [generatedQrUrl, setGeneratedQrUrl] = useState('');
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+  const [pendingPaymentLink, setPendingPaymentLink] = useState('');
   const [upiCopied, setUpiCopied] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [paymentError, setPaymentError] = useState('');
@@ -61,6 +67,18 @@ export const CheckoutPage: React.FC = () => {
   const shipping = settings.deliveryCharge;
   const codFee = paymentMethod === 'cod' ? (settings.codCharge ?? 69) : 0;
   const total = cartSubtotal + shipping + codFee;
+
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(
+    brandName
+  )}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`${brandName} Order`)}`;
+
+  // Generate real scannable UPI QR code dynamically for exact order amount
+  useEffect(() => {
+    if (!settings.upiId || settings.upiQrImage) return;
+    QRCode.toDataURL(upiDeepLink, { width: 220, margin: 1 })
+      .then((url) => setGeneratedQrUrl(url))
+      .catch(() => setGeneratedQrUrl(''));
+  }, [upiDeepLink, settings.upiId, settings.upiQrImage]);
 
   const validate = () => {
     const errs: Record<string, string> = {};
@@ -75,6 +93,8 @@ export const CheckoutPage: React.FC = () => {
     if (!customer.state.trim()) errs.state = 'State required';
     if (!customer.pinCode.trim() || customer.pinCode.trim().length < 6)
       errs.pinCode = 'Valid 6-digit PIN Code required';
+    if (paymentMethod === 'upi' && upiTransactionRef.trim().length < 6)
+      errs.upiTransactionRef = 'Please scan QR & enter your UPI Transaction / UTR ID after paying';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -86,6 +106,7 @@ export const CheckoutPage: React.FC = () => {
 
     setIsSubmitting(true);
 
+    // 1. STRICT RAZORPAY PAYMENT GATEWAY CHECK
     if (paymentMethod === 'razorpay') {
       const keyId = settings.razorpayKeyId?.trim();
       const paymentLink = settings.razorpayPaymentLink?.trim();
@@ -93,7 +114,9 @@ export const CheckoutPage: React.FC = () => {
       if (keyId) {
         const loaded = await loadRazorpayScript();
         if (!loaded || !window.Razorpay) {
-          setPaymentError('Unable to load Razorpay checkout. Please check your connection or use UPI / COD.');
+          setPaymentError(
+            'Could not load Razorpay checkout script. Check your internet connection or use Direct UPI / COD.'
+          );
           setIsSubmitting(false);
           return;
         }
@@ -117,6 +140,7 @@ export const CheckoutPage: React.FC = () => {
             color: '#0F1619',
           },
           handler: (response: { razorpay_payment_id?: string }) => {
+            // ONLY runs after actual successful payment inside Razorpay!
             const order = createOrder({
               customer,
               paymentMethod: 'razorpay',
@@ -128,6 +152,7 @@ export const CheckoutPage: React.FC = () => {
           },
           modal: {
             ondismiss: () => {
+              setPaymentError('Payment was cancelled before completion. No order was placed.');
               setIsSubmitting(false);
             },
           },
@@ -139,22 +164,46 @@ export const CheckoutPage: React.FC = () => {
       }
 
       if (paymentLink) {
+        // Payment Link flow: save as PENDING until customer completes payment on Razorpay page
         const order = createOrder({
           customer,
           paymentMethod: 'razorpay',
           paymentStatus: 'pending',
           transactionId: `RZPLINK-${Date.now().toString(36).toUpperCase()}`,
         });
+        setPendingPaymentLink(paymentLink);
         setCompletedOrder(order);
         setIsSubmitting(false);
         window.open(paymentLink, '_blank', 'noopener,noreferrer');
         return;
       }
+
+      // NEVER mark unpaid Razorpay as confirmed if neither Key ID nor Payment Link exists!
+      setPaymentError(
+        'Razorpay Key ID is not added yet. Add your Razorpay Key ID (or Payment Link) in Admin Panel -> Razorpay, COD & Contact, OR use Direct UPI QR / COD below.'
+      );
+      setIsSubmitting(false);
+      return;
     }
 
+    // 2. DIRECT UPI QR FLOW (Marked Pending Verification with Customer UTR)
+    if (paymentMethod === 'upi') {
+      const order = createOrder({
+        customer,
+        paymentMethod: 'upi',
+        paymentStatus: 'pending',
+        transactionId: `UPI-${upiTransactionRef.trim()}`,
+      });
+      setCompletedOrder(order);
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 3. CASH ON DELIVERY (COD) FLOW
     const order = createOrder({
       customer,
-      paymentMethod,
+      paymentMethod: 'cod',
+      paymentStatus: 'pending',
     });
     setCompletedOrder(order);
     setIsSubmitting(false);
@@ -188,16 +237,29 @@ export const CheckoutPage: React.FC = () => {
   };
 
   if (completedOrder) {
+    const isPaid = completedOrder.paymentStatus === 'paid';
     return (
       <div className="min-h-screen py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-left bg-white">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10">
           <div className="flex items-center gap-4 mb-5">
-            <div className="w-12 h-12 rounded-xl bg-[#F3FAF0] text-[#16A34A] flex items-center justify-center shrink-0">
+            <div
+              className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+                isPaid ? 'bg-[#F3FAF0] text-[#16A34A]' : 'bg-amber-50 text-amber-600'
+              }`}
+            >
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#16A34A]">
-                Order Confirmed
+              <span
+                className={`text-xs font-bold uppercase tracking-wider ${
+                  isPaid ? 'text-[#16A34A]' : 'text-amber-600'
+                }`}
+              >
+                {isPaid
+                  ? 'Payment Verified & Order Confirmed'
+                  : completedOrder.paymentMethod === 'cod'
+                  ? 'COD Order Logged'
+                  : 'Order Saved — Payment Pending Verification'}
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1619]">
                 Thank You, {completedOrder.customer.fullName}
@@ -205,8 +267,28 @@ export const CheckoutPage: React.FC = () => {
             </div>
           </div>
 
+          {pendingPaymentLink && (
+            <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
+              <p className="text-xs sm:text-sm text-amber-900 font-medium">
+                Please complete your payment of{' '}
+                <strong>₹{completedOrder.total.toLocaleString('en-IN')}</strong> using the official Razorpay link below if it did not open automatically:
+              </p>
+              <a
+                href={pendingPaymentLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1619] text-white text-xs sm:text-sm font-bold"
+              >
+                <span>Pay ₹{completedOrder.total.toLocaleString('en-IN')} on Razorpay</span>
+                <ExternalLink className="w-4 h-4 text-[#65D000]" />
+              </a>
+            </div>
+          )}
+
           <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-            Your order with <strong>{brandName}</strong> has been placed successfully. We will share tracking updates via WhatsApp and email.
+            {isPaid
+              ? `Your payment has been received by ${brandName} and your order is confirmed for dispatch.`
+              : `Your order has been logged with ${brandName}. Once payment / COD confirmation is verified, dispatch updates will be sent via WhatsApp and email.`}
           </p>
 
           <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3 mb-6 text-xs sm:text-sm">
@@ -236,7 +318,7 @@ export const CheckoutPage: React.FC = () => {
             ) : null}
             {completedOrder.transactionId && (
               <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
-                <span className="text-slate-500">Reference ID</span>
+                <span className="text-slate-500">Reference / UTR ID</span>
                 <span className="text-[#0F1619] font-mono text-xs">{completedOrder.transactionId}</span>
               </div>
             )}
@@ -299,6 +381,8 @@ export const CheckoutPage: React.FC = () => {
       </div>
     );
   }
+
+  const qrToDisplay = settings.upiQrImage || generatedQrUrl;
 
   return (
     <div className="min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-white">
@@ -465,7 +549,10 @@ export const CheckoutPage: React.FC = () => {
                     name="paymentMethod"
                     value="razorpay"
                     checked={paymentMethod === 'razorpay'}
-                    onChange={() => setPaymentMethod('razorpay')}
+                    onChange={() => {
+                      setPaymentMethod('razorpay');
+                      setPaymentError('');
+                    }}
                     className="accent-[#0F1619]"
                   />
                   <div>
@@ -473,21 +560,38 @@ export const CheckoutPage: React.FC = () => {
                       Razorpay (UPI, Cards, NetBanking, Wallets)
                     </span>
                     <span className="text-xs text-slate-500">
-                      Instant online payment • Zero extra fee
+                      {settings.razorpayKeyId
+                        ? 'Instant Razorpay payment popup • Zero extra fee'
+                        : settings.razorpayPaymentLink
+                        ? 'Opens official Razorpay payment page • Zero extra fee'
+                        : 'Configure Razorpay Key ID / Link in Admin Panel'}
                     </span>
                   </div>
                 </div>
                 <CreditCard className="w-5 h-5 text-[#16A34A] shrink-0" />
               </label>
 
-              {paymentMethod === 'razorpay' && settings.razorpayPaymentLink && !settings.razorpayKeyId && (
-                <div className="p-3 rounded-lg bg-[#F3FAF0] border border-[#65D000]/40 text-xs text-[#15803D] flex items-center justify-between gap-2">
-                  <span>Clicking Pay &amp; Confirm will open your Razorpay Payment Link.</span>
-                  <ExternalLink className="w-4 h-4 shrink-0" />
-                </div>
-              )}
+              {paymentMethod === 'razorpay' &&
+                !settings.razorpayKeyId?.trim() &&
+                !settings.razorpayPaymentLink?.trim() && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                    <span>
+                      Razorpay Key ID is not added yet. Add it in <strong>Admin Panel &rarr; Razorpay, COD &amp; Contact</strong> (or Vercel Environment Variables as <code>VITE_RAZORPAY_KEY_ID</code>), or pay via <strong>Direct UPI QR Code</strong> below.
+                    </span>
+                  </div>
+                )}
 
-              {/* Direct UPI */}
+              {paymentMethod === 'razorpay' &&
+                settings.razorpayPaymentLink &&
+                !settings.razorpayKeyId && (
+                  <div className="p-3 rounded-lg bg-[#F3FAF0] border border-[#65D000]/40 text-xs text-[#15803D] flex items-center justify-between gap-2">
+                    <span>Clicking Pay &amp; Confirm will open your Razorpay Payment Link.</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </div>
+                )}
+
+              {/* Direct UPI QR Code */}
               <label
                 className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer ${
                   paymentMethod === 'upi'
@@ -501,31 +605,81 @@ export const CheckoutPage: React.FC = () => {
                     name="paymentMethod"
                     value="upi"
                     checked={paymentMethod === 'upi'}
-                    onChange={() => setPaymentMethod('upi')}
+                    onChange={() => {
+                      setPaymentMethod('upi');
+                      setPaymentError('');
+                    }}
                     className="accent-[#0F1619]"
                   />
                   <div>
-                    <span className="text-sm font-bold text-[#0F1619] block">Direct UPI Transfer</span>
-                    <span className="text-xs text-slate-500">GPay, PhonePe, Paytm, BHIM • Zero extra fee</span>
+                    <span className="text-sm font-bold text-[#0F1619] block">
+                      UPI QR Code / Scan &amp; Pay
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Scan QR in GPay, PhonePe, Paytm or pay via UPI app • Zero extra fee
+                    </span>
                   </div>
                 </div>
-                <QrCode className="w-5 h-5 text-slate-700 shrink-0" />
+                <QrCode className="w-5 h-5 text-[#16A34A] shrink-0" />
               </label>
 
               {paymentMethod === 'upi' && (
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">UPI ID:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[#0F1619]">{settings.upiId}</span>
-                      <button
-                        type="button"
-                        onClick={copyUpiId}
-                        className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
+                <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    {qrToDisplay && (
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 shrink-0 text-center">
+                        <img
+                          src={qrToDisplay}
+                          alt="Scan to pay via UPI"
+                          className="w-40 h-40 object-contain mx-auto"
+                        />
+                        <span className="text-[11px] font-bold text-[#15803D] block mt-1.5">
+                          Scan to Pay ₹{total.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex-1 space-y-3 text-xs w-full">
+                      <div>
+                        <span className="text-slate-500 block mb-1">Merchant UPI ID:</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-[#0F1619] text-sm bg-white px-2.5 py-1 rounded border border-slate-200">
+                            {settings.upiId}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={copyUpiId}
+                            className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>{upiCopied ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <a
+                        href={upiDeepLink}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold text-xs w-full sm:w-auto"
                       >
-                        <Copy className="w-3 h-3" />
-                        <span>{upiCopied ? 'Copied' : 'Copy'}</span>
-                      </button>
+                        <Smartphone className="w-4 h-4" />
+                        <span>Open UPI App &amp; Pay ₹{total.toLocaleString('en-IN')}</span>
+                      </a>
+
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">
+                          Enter 12-Digit UPI Transaction / UTR ID after paying *
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 432198765432"
+                          value={upiTransactionRef}
+                          onChange={(e) => setUpiTransactionRef(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-[#0F1619] focus:outline-none focus:border-[#0F1619]"
+                        />
+                        {errors.upiTransactionRef && (
+                          <p className="text-xs text-red-600 mt-1">{errors.upiTransactionRef}</p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -546,7 +700,10 @@ export const CheckoutPage: React.FC = () => {
                       name="paymentMethod"
                       value="cod"
                       checked={paymentMethod === 'cod'}
-                      onChange={() => setPaymentMethod('cod')}
+                      onChange={() => {
+                        setPaymentMethod('cod');
+                        setPaymentError('');
+                      }}
                       className="accent-[#0F1619]"
                     />
                     <div>
@@ -564,7 +721,10 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             {paymentError && (
-              <p className="text-xs text-red-600 font-semibold pt-2">{paymentError}</p>
+              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{paymentError}</span>
+              </div>
             )}
           </div>
         </div>
@@ -632,11 +792,15 @@ export const CheckoutPage: React.FC = () => {
               className="w-full min-h-[48px] py-3.5 rounded-lg bg-[#0F1619] hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
-                <span>Processing...</span>
+                <span>Opening Payment...</span>
               ) : (
                 <>
                   <span>
-                    {paymentMethod === 'razorpay' ? 'Pay & Confirm Order' : 'Confirm Order'}
+                    {paymentMethod === 'razorpay'
+                      ? `Pay ₹${total.toLocaleString('en-IN')} with Razorpay`
+                      : paymentMethod === 'upi'
+                      ? 'Submit Paid UPI Order'
+                      : `Confirm COD Order (₹${total.toLocaleString('en-IN')})`}
                   </span>
                   <ArrowRight className="w-4 h-4 text-[#65D000]" />
                 </>

@@ -363,14 +363,13 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       codCharge,
       total,
       paymentMethod: data.paymentMethod,
-      paymentStatus:
-        data.paymentStatus ?? (data.paymentMethod === 'cod' ? 'pending' : 'paid'),
-      orderStatus: 'confirmed',
+      paymentStatus: data.paymentStatus ?? 'pending',
+      orderStatus: data.paymentStatus === 'paid' ? 'confirmed' : 'pending',
       transactionId:
         data.transactionId ||
         (data.paymentMethod === 'cod'
           ? undefined
-          : `TXN-${Date.now().toString(36).toUpperCase()}`),
+          : `REF-${Date.now().toString(36).toUpperCase()}`),
     };
 
     setProducts((prev) =>
