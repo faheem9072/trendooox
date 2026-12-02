@@ -470,10 +470,10 @@ export const AdminDashboard: React.FC = () => {
           className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer ${
             activeTab === 'database'
               ? 'bg-[#0F1619] text-white'
-              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+              : 'bg-[#F3FAF0] border border-[#65D000] text-[#15803D] hover:bg-[#E8F8DC]'
           }`}
         >
-          <Database className="w-4 h-4 text-[#65D000]" />
+          <Database className="w-4 h-4 text-[#16A34A]" />
           <span>Database (Supabase)</span>
         </button>
       </div>
