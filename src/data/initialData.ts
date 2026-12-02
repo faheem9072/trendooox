@@ -18,8 +18,8 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/assets/fan_2blade_35cm.png',
       '/assets/fan_side_angle.png',
     ],
-    video: '/assets/fan_video.mp4',
-    videoPoster: '/assets/fan_video_poster.png',
+    video: '/assets/findo_demo.mp4',
+    videoPoster: '/assets/findo_demo_poster.jpg',
     specifications: [
       { label: 'India Availability', value: 'Exclusive Seller — Only at Findo' },
       { label: 'Display Diameter', value: '35 cm (13.8 inch)' },
@@ -53,6 +53,8 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/assets/fan_2blade_35cm.png',
       '/assets/fan_side_angle.png',
     ],
+    video: '/assets/findo_demo.mp4',
+    videoPoster: '/assets/findo_demo_poster.jpg',
     specifications: [
       { label: 'Display Diameter', value: '42 cm (16.5 inch)' },
       { label: 'Blade Design', value: '2-Blade Balanced Bar' },
@@ -147,7 +149,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   heroSubtext: 'Available exclusively in India only at Findo (getfindo.in). Shop our trending 35 cm 2-Blade fan, 42 cm 2-Blade model, 4-Blade Pro fan, and 35W Spotlight with secure Razorpay online checkout.',
   exclusiveTitle: 'Only We Sell the 35 cm 2-Blade Model in India.',
   exclusiveDescription: 'No other seller in India stocks this compact 35 cm 2-blade size. Designed specifically for billing counters, cafes, boutiques & reception walls where oversized fans do not fit.',
-  showcaseVideoUrl: '/assets/fan_video.mp4',
+  showcaseVideoUrl: '/assets/findo_demo.mp4',
   showcaseVideoTitle: 'See Findo 3D Hologram Fan in Action',
   announcementText: 'Findo India (getfindo.in) • Exclusive 35 cm 2-Blade 3D Hologram Fan Now Trending • Free Shipping',
   showAnnouncement: true,

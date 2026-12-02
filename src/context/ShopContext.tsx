@@ -165,7 +165,13 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [settings, setSettings] = useState<SiteSettings>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      if (saved) return { ...INITIAL_SETTINGS, ...JSON.parse(saved) };
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (!parsed.showcaseVideoUrl || parsed.showcaseVideoUrl === '/assets/fan_video.mp4') {
+          parsed.showcaseVideoUrl = '/assets/findo_demo.mp4';
+        }
+        return { ...INITIAL_SETTINGS, ...parsed };
+      }
     } catch {
       // fallback
     }

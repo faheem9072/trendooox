@@ -230,14 +230,18 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="w-full rounded-xl overflow-hidden bg-black border border-slate-200">
+            <div className="w-full rounded-xl overflow-hidden bg-black border border-slate-200 flex justify-center">
               <video
                 src={settings.showcaseVideoUrl}
-                poster="/assets/fan_video_poster.png"
+                poster={
+                  settings.showcaseVideoUrl === '/assets/findo_demo.mp4'
+                    ? '/assets/findo_demo_poster.jpg'
+                    : undefined
+                }
                 controls
                 playsInline
                 preload="metadata"
-                className="w-full max-h-[520px] object-contain mx-auto"
+                className="w-full max-h-[540px] object-contain mx-auto"
               />
             </div>
           </div>
