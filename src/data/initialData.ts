@@ -163,7 +163,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   upiQrImage: '',
   razorpayKeyId: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
   razorpayPaymentLink: '',
-  adminPasskey: 'admin123',
+  adminPasskey: import.meta.env.VITE_ADMIN_PASSKEY || 'admin123',
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
 };

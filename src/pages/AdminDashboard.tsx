@@ -289,7 +289,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           <p className="text-xs text-slate-600 mb-5 leading-relaxed">
-            Sign in to edit products, upload photos, view customer inquiries &amp; orders, manage Razorpay/COD, and connect Supabase database.
+            Authorized access only. Enter your administrator password to manage the store.
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -299,7 +299,7 @@ export const AdminDashboard: React.FC = () => {
               </label>
               <input
                 type="password"
-                placeholder="Enter password (default: admin123)"
+                placeholder="Enter password"
                 value={passkeyInput}
                 onChange={(e) => setPasskeyInput(e.target.value)}
                 autoFocus
@@ -308,7 +308,7 @@ export const AdminDashboard: React.FC = () => {
               {loginError && (
                 <p className="text-xs text-red-600 mt-1.5 font-medium flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Incorrect password. Default: admin123</span>
+                  <span>Incorrect password. Please try again.</span>
                 </p>
               )}
             </div>
@@ -321,16 +321,13 @@ export const AdminDashboard: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-            <span>
-              Default password: <code className="text-[#0F1619] font-bold">admin123</code>
-            </span>
+          <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-end text-xs text-slate-500">
             <button
               onClick={() => navigate('/')}
               className="hover:text-[#0F1619] cursor-pointer flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Store</span>
+              <span>Back to Store</span>
             </button>
           </div>
         </div>

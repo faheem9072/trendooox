@@ -1,6 +1,6 @@
 import React from 'react';
 import { useShop } from '../context/ShopContext';
-import { Shield, MessageCircle, Mail, Phone, AtSign } from 'lucide-react';
+import { MessageCircle, Mail, Phone, AtSign } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { settings, navigate } = useShop();
@@ -108,15 +108,6 @@ export const Footer: React.FC = () => {
                   className="hover:text-[#65D000] cursor-pointer text-left"
                 >
                   Shipping Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => navigate('/admin')}
-                  className="hover:text-[#65D000] cursor-pointer text-left flex items-center gap-1.5 pt-1 text-slate-300"
-                >
-                  <Shield className="w-3.5 h-3.5 text-[#65D000]" />
-                  <span>Admin Panel</span>
                 </button>
               </li>
             </ul>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useShop } from '../context/ShopContext';
-import { ShoppingBag, Search, Menu, X, Shield } from 'lucide-react';
+import { ShoppingBag, Search, Menu, X } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const {
@@ -10,7 +10,6 @@ export const Navbar: React.FC = () => {
     currentPath,
     navigate,
     settings,
-    isAdmin,
   } = useShop();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -90,19 +89,6 @@ export const Navbar: React.FC = () => {
           >
             <ShoppingBag className="w-4 h-4 text-[#65D000]" />
             <span>Cart ({cartCount})</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/admin')}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center cursor-pointer ${
-              currentPath === '/admin' || isAdmin
-                ? 'border-[#16A34A] bg-[#F3FAF0] text-[#16A34A]'
-                : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-            }`}
-            title="Admin Panel"
-            aria-label="Admin Panel"
-          >
-            <Shield className="w-4 h-4" />
           </button>
 
           <button
