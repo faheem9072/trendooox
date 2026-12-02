@@ -1,6 +1,6 @@
 import React from 'react';
 import { useShop } from '../context/ShopContext';
-import { Shield, MessageCircle, Mail, MapPin } from 'lucide-react';
+import { Shield, MessageCircle, Mail, Phone, Instagram } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { settings, navigate } = useShop();
@@ -20,10 +20,10 @@ export const Footer: React.FC = () => {
               />
             </div>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-1">
-              {settings.tagline || '3D Hologram LED Fans & Smart Display Hardware'}. Official storefront with Razorpay verified payments and Pan-India delivery.
+              {settings.tagline || '3D Hologram LED Fans & Smart Display Hardware'}. India&apos;s exclusive store for 35 cm 2-Blade Hologram LED Fans.
             </p>
             <p className="text-xs text-slate-400 font-medium">
-              Domain: <span className="text-[#65D000]">{settings.domainName || 'findo.in'}</span>
+              Website: <span className="text-[#65D000]">{settings.domainName || 'getfindo.in'}</span>
             </p>
           </div>
 
@@ -127,16 +127,20 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">Contact Us</h4>
             <ul className="space-y-2.5 text-xs sm:text-sm text-slate-400">
               <li className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-[#65D000] shrink-0" />
+                <span>Call: {settings.callNumber || '070 2538 7764'}</span>
+              </li>
+              <li className="flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-[#65D000] shrink-0" />
-                <span>{settings.whatsappNumber}</span>
+                <span>WhatsApp: {settings.whatsappNumber}</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#65D000] shrink-0" />
                 <span>{settings.contactEmail}</span>
               </li>
-              <li className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                <span>{settings.contactAddress}</span>
+              <li className="flex items-center gap-2">
+                <Instagram className="w-4 h-4 text-[#65D000] shrink-0" />
+                <span>@{settings.instagramHandle || 'findo.hub'}</span>
               </li>
             </ul>
           </div>
@@ -144,7 +148,7 @@ export const Footer: React.FC = () => {
 
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>
-            &copy; {new Date().getFullYear()} {brandName}. All rights reserved.
+            &copy; {new Date().getFullYear()} {brandName} ({settings.domainName || 'getfindo.in'}). All rights reserved.
           </div>
           <div>Secured by Razorpay • UPI • Cards • NetBanking</div>
         </div>

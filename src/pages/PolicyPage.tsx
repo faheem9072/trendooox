@@ -8,8 +8,8 @@ interface PolicyPageProps {
 
 export const PolicyPage: React.FC<PolicyPageProps> = ({ type }) => {
   const { settings, navigate } = useShop();
-  const brandName = settings.brandName || 'FINDO';
-  const domain = settings.domainName || 'findo.in';
+  const brandName = settings.brandName || 'Findo';
+  const domain = settings.domainName || 'getfindo.in';
 
   const titles: Record<PolicyPageProps['type'], string> = {
     privacy: 'Privacy Policy',

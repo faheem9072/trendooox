@@ -111,7 +111,7 @@ export const CheckoutPage: React.FC = () => {
           },
           notes: {
             address: `${customer.houseBuilding}, ${customer.streetLocality}, ${customer.city}, ${customer.state} - ${customer.pinCode}`,
-            domain: settings.domainName || 'findo.in',
+            domain: settings.domainName || 'getfindo.in',
           },
           theme: {
             color: '#0F1619',

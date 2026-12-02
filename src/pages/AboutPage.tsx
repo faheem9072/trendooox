@@ -16,7 +16,7 @@ export const AboutPage: React.FC = () => {
           Simple, Reliable LED &amp; 3D Display Hardware.
         </h1>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          {brandName} ({settings.domainName || 'findo.in'}) supplies commercial-grade 35 cm 2-Blade and 4-Blade 3D hologram LED fans and directional LED spotlights across India. Built for retail stores, cafes, exhibitions, showrooms, and modern interiors.
+          {brandName} ({settings.domainName || 'getfindo.in'}) supplies commercial-grade 35 cm 2-Blade and 4-Blade 3D hologram LED fans and directional LED spotlights across India. Built for retail stores, cafes, exhibitions, showrooms, and modern interiors.
         </p>
       </div>
 

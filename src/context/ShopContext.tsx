@@ -3,6 +3,7 @@ import type {
   Product,
   CartItem,
   Order,
+  CustomerInquiry,
   SiteSettings,
   OrderStatus,
   PaymentStatus,
@@ -10,6 +11,7 @@ import type {
   PaymentMethod,
 } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS } from '../data/initialData';
+import { fetchTableFromSupabase, syncStateToSupabase } from '../utils/supabaseClient';
 
 interface ShopContextType {
   products: Product[];
@@ -38,6 +40,17 @@ interface ShopContextType {
   updatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
   cancelOrder: (orderId: string) => void;
 
+  inquiries: CustomerInquiry[];
+  submitInquiry: (data: {
+    name: string;
+    email: string;
+    phone: string;
+    inquiryType: string;
+    message: string;
+  }) => CustomerInquiry;
+  updateInquiryStatus: (id: string, status: CustomerInquiry['status']) => void;
+  deleteInquiry: (id: string) => void;
+
   settings: SiteSettings;
   updateSettings: (newSettings: Partial<SiteSettings>) => void;
 
@@ -58,11 +71,12 @@ interface ShopContextType {
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'findo_products_v4',
-  CART: 'findo_cart_v4',
-  ORDERS: 'findo_orders_v4',
-  SETTINGS: 'findo_settings_v4',
-  ADMIN_AUTH: 'findo_admin_auth_v4',
+  PRODUCTS: 'findo_products_v5',
+  CART: 'findo_cart_v5',
+  ORDERS: 'findo_orders_v5',
+  INQUIRIES: 'findo_inquiries_v5',
+  SETTINGS: 'findo_settings_v5',
+  ADMIN_AUTH: 'findo_admin_auth_v5',
 };
 
 export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -131,6 +145,16 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     ];
   });
 
+  const [inquiries, setInquiries] = useState<CustomerInquiry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.INQUIRIES);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // fallback
+    }
+    return [];
+  });
+
   const [settings, setSettings] = useState<SiteSettings>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
@@ -162,6 +186,27 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Optional Supabase remote load when configured
+  useEffect(() => {
+    const url = settings.supabaseUrl?.trim();
+    const anonKey = settings.supabaseAnonKey?.trim();
+    if (!url || !anonKey) return;
+
+    const cfg = { url, anonKey };
+    (async () => {
+      const [remoteProducts, remoteOrders, remoteInquiries, remoteSettings] = await Promise.all([
+        fetchTableFromSupabase<Product>(cfg, 'findo_products'),
+        fetchTableFromSupabase<Order>(cfg, 'findo_orders'),
+        fetchTableFromSupabase<CustomerInquiry>(cfg, 'findo_inquiries'),
+        fetchTableFromSupabase<SiteSettings>(cfg, 'findo_settings'),
+      ]);
+      if (remoteProducts && remoteProducts.length > 0) setProducts(remoteProducts);
+      if (remoteOrders && remoteOrders.length > 0) setOrders(remoteOrders);
+      if (remoteInquiries && remoteInquiries.length > 0) setInquiries(remoteInquiries);
+      if (remoteSettings && remoteSettings[0]) setSettings((prev) => ({ ...prev, ...remoteSettings[0] }));
+    })();
+  }, [settings.supabaseUrl, settings.supabaseAnonKey]);
 
   const navigate = (path: string) => {
     setCurrentPath(path);
@@ -195,20 +240,38 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_KEYS.INQUIRIES, JSON.stringify(inquiries));
+    } catch {
+      // ignore
+    }
+  }, [inquiries]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     } catch {
       // ignore
     }
   }, [settings]);
 
+  const getSupabaseCfg = () => {
+    const url = settings.supabaseUrl?.trim();
+    const anonKey = settings.supabaseAnonKey?.trim();
+    return url && anonKey ? { url, anonKey } : null;
+  };
+
   const getProduct = (id: string) => products.find((p) => p.id === id);
 
   const updateProduct = (updated: Product) => {
     setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    const cfg = getSupabaseCfg();
+    if (cfg) syncStateToSupabase(cfg, 'findo_products', [{ id: updated.id, data: updated }]);
   };
 
   const addProduct = (product: Product) => {
     setProducts((prev) => [...prev, product]);
+    const cfg = getSupabaseCfg();
+    if (cfg) syncStateToSupabase(cfg, 'findo_products', [{ id: product.id, data: product }]);
   };
 
   const deleteProduct = (productId: string) => {
@@ -217,6 +280,14 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const resetProductsToDefault = () => {
     setProducts(INITIAL_PRODUCTS);
+    const cfg = getSupabaseCfg();
+    if (cfg) {
+      syncStateToSupabase(
+        cfg,
+        'findo_products',
+        INITIAL_PRODUCTS.map((p) => ({ id: p.id, data: p }))
+      );
+    }
   };
 
   const addToCart = (productId: string, quantity = 1) => {
@@ -313,28 +384,83 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     );
 
     setOrders((prev) => [newOrder, ...prev]);
+    const cfg = getSupabaseCfg();
+    if (cfg) syncStateToSupabase(cfg, 'findo_orders', [{ id: newOrder.id, data: newOrder }]);
     clearCart();
     return newOrder;
   };
 
   const updateOrderStatus = (orderId: string, status: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, orderStatus: status } : o))
-    );
+    setOrders((prev) => {
+      const next = prev.map((o) => (o.id === orderId ? { ...o, orderStatus: status } : o));
+      const updated = next.find((o) => o.id === orderId);
+      const cfg = getSupabaseCfg();
+      if (cfg && updated) syncStateToSupabase(cfg, 'findo_orders', [{ id: updated.id, data: updated }]);
+      return next;
+    });
   };
 
   const updatePaymentStatus = (orderId: string, status: PaymentStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, paymentStatus: status } : o))
-    );
+    setOrders((prev) => {
+      const next = prev.map((o) => (o.id === orderId ? { ...o, paymentStatus: status } : o));
+      const updated = next.find((o) => o.id === orderId);
+      const cfg = getSupabaseCfg();
+      if (cfg && updated) syncStateToSupabase(cfg, 'findo_orders', [{ id: updated.id, data: updated }]);
+      return next;
+    });
   };
 
   const cancelOrder = (orderId: string) => {
     updateOrderStatus(orderId, 'cancelled');
   };
 
+  const submitInquiry = (data: {
+    name: string;
+    email: string;
+    phone: string;
+    inquiryType: string;
+    message: string;
+  }): CustomerInquiry => {
+    const item: CustomerInquiry = {
+      id: `INQ-${Math.floor(10000 + Math.random() * 90000)}`,
+      createdAt: new Date().toISOString(),
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      inquiryType: data.inquiryType,
+      message: data.message,
+      status: 'new',
+    };
+    setInquiries((prev) => [item, ...prev]);
+    const cfg = getSupabaseCfg();
+    if (cfg) syncStateToSupabase(cfg, 'findo_inquiries', [{ id: item.id, data: item }]);
+    return item;
+  };
+
+  const updateInquiryStatus = (id: string, status: CustomerInquiry['status']) => {
+    setInquiries((prev) => {
+      const next = prev.map((inq) => (inq.id === id ? { ...inq, status } : inq));
+      const updated = next.find((inq) => inq.id === id);
+      const cfg = getSupabaseCfg();
+      if (cfg && updated) syncStateToSupabase(cfg, 'findo_inquiries', [{ id: updated.id, data: updated }]);
+      return next;
+    });
+  };
+
+  const deleteInquiry = (id: string) => {
+    setInquiries((prev) => prev.filter((inq) => inq.id !== id));
+  };
+
   const updateSettings = (newSettings: Partial<SiteSettings>) => {
-    setSettings((prev) => ({ ...prev, ...newSettings }));
+    setSettings((prev) => {
+      const merged = { ...prev, ...newSettings };
+      const url = merged.supabaseUrl?.trim();
+      const anonKey = merged.supabaseAnonKey?.trim();
+      if (url && anonKey) {
+        syncStateToSupabase({ url, anonKey }, 'findo_settings', [{ id: 'global', data: merged }]);
+      }
+      return merged;
+    });
   };
 
   const loginAdmin = (passkey: string): boolean => {
@@ -372,6 +498,10 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         updateOrderStatus,
         updatePaymentStatus,
         cancelOrder,
+        inquiries,
+        submitInquiry,
+        updateInquiryStatus,
+        deleteInquiry,
         settings,
         updateSettings,
         cartOpen,

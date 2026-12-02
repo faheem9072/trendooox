@@ -66,10 +66,22 @@ export interface Order {
   transactionId?: string;
 }
 
+export interface CustomerInquiry {
+  id: string;
+  createdAt: string;
+  name: string;
+  email: string;
+  phone: string;
+  inquiryType: string;
+  message: string;
+  status: 'new' | 'replied' | 'resolved';
+}
+
 export interface SiteSettings {
   brandName: string;
   tagline: string;
   domainName: string;
+  instagramHandle: string;
   heroBadge: string;
   heroHeadline: string;
   heroSubtext: string;
@@ -79,6 +91,7 @@ export interface SiteSettings {
   showcaseVideoTitle: string;
   announcementText: string;
   showAnnouncement: boolean;
+  callNumber: string;
   whatsappNumber: string;
   contactEmail: string;
   contactAddress: string;
@@ -90,4 +103,6 @@ export interface SiteSettings {
   razorpayKeyId: string;
   razorpayPaymentLink: string;
   adminPasskey: string;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
 }
