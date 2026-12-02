@@ -1,6 +1,6 @@
 import React from 'react';
 import { useShop } from '../context/ShopContext';
-import { Shield, MessageCircle, Mail, Phone, Instagram } from 'lucide-react';
+import { Shield, MessageCircle, Mail, Phone, AtSign } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { settings, navigate } = useShop();
@@ -139,7 +139,7 @@ export const Footer: React.FC = () => {
                 <span>{settings.contactEmail}</span>
               </li>
               <li className="flex items-center gap-2">
-                <Instagram className="w-4 h-4 text-[#65D000] shrink-0" />
+                <AtSign className="w-4 h-4 text-[#65D000] shrink-0" />
                 <span>@{settings.instagramHandle || 'findo.hub'}</span>
               </li>
             </ul>
