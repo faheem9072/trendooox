@@ -156,7 +156,7 @@ export const CartDrawer: React.FC = () => {
 
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <ShieldCheck className="w-4 h-4 text-[#16A34A] shrink-0" />
-                <span>Secure Razorpay UPI, Card &amp; Cash on Delivery</span>
+                <span>Secure Razorpay UPI, Cards &amp; NetBanking Checkout</span>
               </div>
 
               <button

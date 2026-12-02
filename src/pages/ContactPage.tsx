@@ -86,7 +86,7 @@ export const ContactPage: React.FC = () => {
               <div>
                 <span className="text-xs text-slate-500 block">Support Hours</span>
                 <span className="text-xs sm:text-sm text-slate-800">
-                  Mon – Sat: 9:30 AM – 7:30 PM IST
+                  {settings.supportHours || 'Mon – Sat: 9:30 AM – 7:30 PM IST'}
                 </span>
               </div>
             </div>

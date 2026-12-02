@@ -8,6 +8,8 @@ export interface Product {
   name: string;
   tagline: string;
   power?: string;
+  isTrending?: boolean;
+  badgeText?: string;
   shortDescription: string;
   fullDescription: string;
   price: number;
@@ -56,6 +58,7 @@ export interface Order {
   items: OrderItem[];
   subtotal: number;
   shippingCharge: number;
+  codCharge?: number;
   total: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -67,14 +70,21 @@ export interface SiteSettings {
   brandName: string;
   tagline: string;
   domainName: string;
+  heroBadge: string;
   heroHeadline: string;
   heroSubtext: string;
+  exclusiveTitle: string;
+  exclusiveDescription: string;
+  showcaseVideoUrl: string;
+  showcaseVideoTitle: string;
   announcementText: string;
   showAnnouncement: boolean;
   whatsappNumber: string;
   contactEmail: string;
   contactAddress: string;
+  supportHours: string;
   deliveryCharge: number;
+  codCharge: number;
   codEnabled: boolean;
   upiId: string;
   razorpayKeyId: string;

@@ -58,11 +58,11 @@ interface ShopContextType {
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'findo_products_v3',
-  CART: 'findo_cart_v3',
-  ORDERS: 'findo_orders_v3',
-  SETTINGS: 'findo_settings_v3',
-  ADMIN_AUTH: 'findo_admin_auth_v3',
+  PRODUCTS: 'findo_products_v4',
+  CART: 'findo_cart_v4',
+  ORDERS: 'findo_orders_v4',
+  SETTINGS: 'findo_settings_v4',
+  ADMIN_AUTH: 'findo_admin_auth_v4',
 };
 
 export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -112,16 +112,17 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         },
         items: [
           {
-            productId: 'fan',
-            name: 'FINDO 4-Blade 3D Hologram LED Fan',
-            price: 9999,
+            productId: 'fan-35cm',
+            name: 'Findo 35 cm 2-Blade 3D Hologram LED Fan',
+            price: 6999,
             quantity: 1,
-            image: '/assets/fan_x_front.png',
+            image: '/assets/fan_2blade_35cm.png',
           },
         ],
-        subtotal: 9999,
+        subtotal: 6999,
         shippingCharge: 0,
-        total: 9999,
+        codCharge: 0,
+        total: 6999,
         paymentMethod: 'razorpay',
         paymentStatus: 'paid',
         orderStatus: 'confirmed',
@@ -278,7 +279,8 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const subtotal = cartSubtotal;
     const shippingCharge = settings.deliveryCharge;
-    const total = subtotal + shippingCharge;
+    const codCharge = data.paymentMethod === 'cod' ? (settings.codCharge ?? 69) : 0;
+    const total = subtotal + shippingCharge + codCharge;
 
     const newOrder: Order = {
       id: orderId,
@@ -287,6 +289,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       items,
       subtotal,
       shippingCharge,
+      codCharge,
       total,
       paymentMethod: data.paymentMethod,
       paymentStatus:

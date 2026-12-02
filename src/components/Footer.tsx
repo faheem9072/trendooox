@@ -44,7 +44,15 @@ export const Footer: React.FC = () => {
                   onClick={() => navigate('/product/fan-35cm')}
                   className="hover:text-[#65D000] cursor-pointer text-left"
                 >
-                  35 cm 2-Blade LED Fan
+                  35 cm 2-Blade Fan (Exclusive)
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigate('/product/fan-42cm-2blade')}
+                  className="hover:text-[#65D000] cursor-pointer text-left"
+                >
+                  42 cm 2-Blade Fan
                 </button>
               </li>
               <li>
@@ -52,7 +60,7 @@ export const Footer: React.FC = () => {
                   onClick={() => navigate('/product/fan')}
                   className="hover:text-[#65D000] cursor-pointer text-left"
                 >
-                  4-Blade 3D Hologram Fan
+                  4-Blade Hologram Fan
                 </button>
               </li>
               <li>
@@ -138,7 +146,7 @@ export const Footer: React.FC = () => {
           <div>
             &copy; {new Date().getFullYear()} {brandName}. All rights reserved.
           </div>
-          <div>Secured by Razorpay • UPI • Cards • Cash on Delivery</div>
+          <div>Secured by Razorpay • UPI • Cards • NetBanking</div>
         </div>
       </div>
     </footer>
