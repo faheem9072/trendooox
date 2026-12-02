@@ -1,126 +1,145 @@
 import React from 'react';
 import { useShop } from '../context/ShopContext';
 import { Shield, MessageCircle, Mail, MapPin } from 'lucide-react';
-import { TrendoooxLogo } from './TrendoooxLogo';
 
 export const Footer: React.FC = () => {
   const { settings, navigate } = useShop();
+  const brandName = settings.brandName || 'FINDO';
 
   return (
-    <footer className="relative bg-[#17191B] text-[#F3F1EB] border-t border-[#B5A184]/20 pt-20 pb-14 px-4 sm:px-6 lg:px-8">
+    <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 pt-14 pb-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-14 border-b border-white/10 text-left">
-          
-          {/* Brand Col */}
-          <div className="lg:col-span-2 space-y-4">
-            <TrendoooxLogo
-              size="md"
-              showMotto={true}
-              dark={true}
-              onClick={() => navigate('/')}
-            />
-            <p className="editorial-sub text-sm text-[#85898B] max-w-sm leading-relaxed font-normal">
-              Modern Electrical, Architectural Lighting and Aerodynamic Systems. Sculpted with luxury titanium finishes, warm ivory minimalism, and precision industrial engineering.
-            </p>
-            <div className="text-xs text-[#B5A184] tracking-widest uppercase font-mono font-bold pt-1">
-              {settings.parentBrand || 'by TRIAQOON DYNASTY'}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-10 border-b border-slate-800 text-left">
+          {/* Brand Info */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-white text-slate-900 flex items-center justify-center font-extrabold text-base">
+                {brandName.charAt(0).toUpperCase()}
+              </div>
+              <span className="font-extrabold text-lg tracking-tight text-white uppercase">
+                {brandName}
+              </span>
             </div>
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              {settings.tagline || 'Smart 3D Display & LED Hardware'}. Official online store with Razorpay verified payments and Pan-India shipping.
+            </p>
+            <p className="text-xs text-slate-400 font-medium">
+              Domain: <span className="text-white">{settings.domainName || 'findo.in'}</span>
+            </p>
           </div>
 
-          {/* Navigation Links */}
+          {/* Shop Links */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Catalogue</h4>
-            <ul className="space-y-2.5 text-xs text-[#85898B] font-medium">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Products</h4>
+            <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
+              <li>
+                <button
+                  onClick={() => navigate('/products')}
+                  className="hover:text-white cursor-pointer text-left"
+                >
+                  All Products
+                </button>
+              </li>
               <li>
                 <button
                   onClick={() => navigate('/product/fan')}
-                  className="hover:text-[#B5A184] transition-colors cursor-pointer text-left"
+                  className="hover:text-white cursor-pointer text-left"
                 >
-                  4-Blade X-Form LED Fan
+                  3D Hologram LED Fan
                 </button>
               </li>
               <li>
                 <button
                   onClick={() => navigate('/product/spotlight')}
-                  className="hover:text-[#B5A184] transition-colors cursor-pointer text-left"
+                  className="hover:text-white cursor-pointer text-left"
                 >
-                  35W LED Projection Spotlight
+                  35W LED Spotlight
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => navigate('/products')}
-                  className="hover:text-[#B5A184] transition-colors cursor-pointer text-left"
+                  onClick={() => navigate('/about')}
+                  className="hover:text-white cursor-pointer text-left"
                 >
-                  Hardware Catalogue
+                  About {brandName}
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Company Links */}
+          {/* Policies (Razorpay Compliance) */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Architecture</h4>
-            <ul className="space-y-2.5 text-xs text-[#85898B] font-medium">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Policies</h4>
+            <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
               <li>
                 <button
-                  onClick={() => navigate('/about')}
-                  className="hover:text-[#B5A184] transition-colors cursor-pointer text-left"
+                  onClick={() => navigate('/privacy-policy')}
+                  className="hover:text-white cursor-pointer text-left"
                 >
-                  About Triaqoon Dynasty
+                  Privacy Policy
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => navigate('/contact')}
-                  className="hover:text-[#B5A184] transition-colors cursor-pointer text-left"
+                  onClick={() => navigate('/terms')}
+                  className="hover:text-white cursor-pointer text-left"
                 >
-                  Concierge & Clearances
+                  Terms & Conditions
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigate('/refund-policy')}
+                  className="hover:text-white cursor-pointer text-left"
+                >
+                  Refund & Cancellation
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigate('/shipping-policy')}
+                  className="hover:text-white cursor-pointer text-left"
+                >
+                  Shipping Policy
                 </button>
               </li>
               <li>
                 <button
                   onClick={() => navigate('/admin')}
-                  className="hover:text-[#B5A184] transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  className="hover:text-white cursor-pointer text-left flex items-center gap-1.5 pt-1 text-slate-300"
                 >
-                  <Shield className="w-3.5 h-3.5 text-[#B5A184]" />
-                  <span>Admin Dashboard</span>
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Admin Panel</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Contact Details */}
+          {/* Contact */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Direct Connect</h4>
-            <ul className="space-y-2.5 text-xs text-[#85898B] font-medium">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Contact Us</h4>
+            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-400">
               <li className="flex items-center gap-2">
-                <MessageCircle className="w-3.5 h-3.5 text-[#B5A184] flex-shrink-0" />
+                <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>{settings.whatsappNumber}</span>
               </li>
               <li className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#B5A184] flex-shrink-0" />
+                <Mail className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>{settings.contactEmail}</span>
               </li>
               <li className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#B5A184] flex-shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                 <span>{settings.contactAddress}</span>
               </li>
             </ul>
           </div>
-
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#85898B] font-medium">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>
-            © {new Date().getFullYear()} {settings.brandName || 'TRENDOOOX'} ({settings.parentBrand}). All rights reserved. Enjoy The Trend.
+            &copy; {new Date().getFullYear()} {brandName}. All rights reserved.
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-[#B5A184]">Warm Ivory & Titanium Architecture</span>
-            <span>•</span>
-            <span>Strictly 2 Physical Products</span>
-          </div>
+          <div>Secured by Razorpay • UPI • Cards • COD</div>
         </div>
       </div>
     </footer>

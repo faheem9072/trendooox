@@ -20,41 +20,43 @@ export const QuickSearchModal: React.FC = () => {
 
   const filtered = products.filter(
     (p) =>
-      p.name.toLowerCase().includes(query.toLowerCase()) ||
-      p.shortDescription.toLowerCase().includes(query.toLowerCase()) ||
-      p.tagline.toLowerCase().includes(query.toLowerCase())
+      p.isActive &&
+      (p.name.toLowerCase().includes(query.toLowerCase()) ||
+        p.shortDescription.toLowerCase().includes(query.toLowerCase()) ||
+        p.tagline.toLowerCase().includes(query.toLowerCase()))
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/50"
+      onClick={() => setSearchOpen(false)}
+    >
       <div
-        className="relative w-full max-w-xl rounded-[32px] p-6 bg-[#F3F1EB] text-[#17191B] border border-[#17191B]/10 shadow-2xl"
+        className="relative w-full max-w-xl rounded-2xl p-5 bg-white text-slate-900 border border-slate-200 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Bar */}
-        <div className="relative flex items-center mb-6 bg-white/90 border border-[#17191B]/12 rounded-2xl px-4 py-3">
-          <Search className="w-4 h-4 text-[#B5A184] mr-3 flex-shrink-0" />
+        <div className="relative flex items-center mb-4 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5">
+          <Search className="w-4 h-4 text-slate-500 mr-2.5 shrink-0" />
           <input
             type="text"
-            placeholder="Search hardware (e.g. 'Fan', 'Spotlight', '35W')..."
+            placeholder="Search products (e.g. Hologram Fan, Spotlight)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            className="w-full bg-transparent text-[#17191B] placeholder-[#85898B] focus:outline-none text-sm font-medium"
+            className="w-full bg-transparent text-slate-900 placeholder-slate-400 focus:outline-none text-sm"
           />
           <button
             onClick={() => setSearchOpen(false)}
-            className="p-1 rounded-full text-[#85898B] hover:text-[#17191B]"
+            className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Results */}
-        <div className="space-y-3 max-h-80 overflow-y-auto">
+        <div className="space-y-2.5 max-h-80 overflow-y-auto">
           {filtered.length === 0 ? (
-            <div className="text-center py-8 text-[#85898B] text-sm font-medium">
-              No hardware found matching &ldquo;{query}&rdquo;.
+            <div className="text-center py-8 text-slate-500 text-sm">
+              No products found matching &ldquo;{query}&rdquo;.
             </div>
           ) : (
             filtered.map((prod) => (
@@ -64,25 +66,23 @@ export const QuickSearchModal: React.FC = () => {
                   setSearchOpen(false);
                   navigate(`/product/${prod.id}`);
                 }}
-                className="p-4 rounded-2xl bg-white/80 border border-[#17191B]/08 flex items-center gap-4 cursor-pointer hover:border-[#B5A184] transition-all group"
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3.5 cursor-pointer hover:border-slate-400"
               >
-                <div className="w-14 h-14 rounded-xl bg-[#EAE6DE]/60 p-1 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
                   <img
                     src={prod.images[0]}
                     alt={prod.name}
-                    className="w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform"
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div className="flex-1 min-w-0 text-left">
-                  <h4 className="text-sm font-bold text-[#17191B] group-hover:text-[#B5A184] transition-colors truncate">
-                    {prod.name}
-                  </h4>
-                  <p className="text-xs text-[#85898B] truncate font-normal">{prod.tagline}</p>
-                  <span className="text-xs font-mono font-bold text-[#B5A184] mt-1 block">
+                  <h4 className="text-sm font-bold text-slate-900 truncate">{prod.name}</h4>
+                  <p className="text-xs text-slate-500 truncate">{prod.tagline}</p>
+                  <span className="text-xs font-bold text-blue-600 mt-0.5 block">
                     ₹{prod.price.toLocaleString('en-IN')}
                   </span>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#85898B] group-hover:text-[#B5A184] group-hover:translate-x-1 transition-all" />
+                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
             ))
           )}

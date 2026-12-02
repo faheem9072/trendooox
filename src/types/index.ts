@@ -4,7 +4,7 @@ export interface ProductSpecification {
 }
 
 export interface Product {
-  id: 'fan' | 'spotlight';
+  id: string;
   name: string;
   tagline: string;
   power?: string;
@@ -37,7 +37,7 @@ export interface CustomerDetails {
   pinCode: string;
 }
 
-export type PaymentMethod = 'upi' | 'gateway' | 'cod' | 'whatsapp';
+export type PaymentMethod = 'razorpay' | 'upi' | 'cod' | 'whatsapp';
 export type PaymentStatus = 'paid' | 'pending' | 'refunded';
 export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -65,8 +65,8 @@ export interface Order {
 
 export interface SiteSettings {
   brandName: string;
-  parentBrand: string;
   tagline: string;
+  domainName: string;
   heroHeadline: string;
   heroSubtext: string;
   announcementText: string;
@@ -77,7 +77,7 @@ export interface SiteSettings {
   deliveryCharge: number;
   codEnabled: boolean;
   upiId: string;
+  razorpayKeyId: string;
+  razorpayPaymentLink: string;
   adminPasskey: string;
-  supabaseUrl?: string;
-  supabaseKey?: string;
 }

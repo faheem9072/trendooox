@@ -10,51 +10,43 @@ import {
   VolumeX,
   Truck,
   ShieldCheck,
-  RotateCcw,
+  MessageCircle,
   ArrowRight,
-  ZoomIn,
+  Check,
 } from 'lucide-react';
 
 interface Props {
-  productId: 'fan' | 'spotlight';
+  productId: string;
 }
 
 export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
-  const { products, addToCart, navigate } = useShop();
+  const { products, addToCart, navigate, settings } = useShop();
   const product = products.find((p) => p.id === productId);
-
-  if (!product) {
-    return (
-      <div className="min-h-screen pt-36 pb-20 px-4 text-center">
-        <h2 className="text-2xl font-bold text-[var(--neu-text-primary)] mb-4">Product Not Found</h2>
-        <button
-          onClick={() => navigate('/products')}
-          className="px-6 py-2.5 rounded-2xl neu-accent-btn font-bold"
-        >
-          Return to Products
-        </button>
-      </div>
-    );
-  }
-
-  const relatedProduct = products.find((p) => p.id !== productId);
 
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const [isVideoActive, setIsVideoActive] = useState(false);
   const [quantity, setQuantity] = useState(1);
-  const [isZoomed, setIsZoomed] = useState(false);
-  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - left) / width) * 100;
-    const y = ((e.clientY - top) / height) * 100;
-    setZoomPos({ x, y });
-  };
+  if (!product) {
+    return (
+      <div className="min-h-screen py-24 px-4 text-center bg-white">
+        <h2 className="text-2xl font-bold text-slate-900 mb-4">Product Not Found</h2>
+        <button
+          onClick={() => navigate('/products')}
+          className="px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold cursor-pointer"
+        >
+          Back to Products
+        </button>
+      </div>
+    );
+  }
+
+  const relatedProduct = products.find((p) => p.id !== productId && p.isActive);
+  const brandName = settings.brandName || 'FINDO';
 
   const handleBuyNow = () => {
     addToCart(product.id, quantity);
@@ -81,35 +73,32 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
   };
 
   const requestFullscreen = () => {
-    if (videoRef.current) {
-      if (videoRef.current.requestFullscreen) {
-        videoRef.current.requestFullscreen();
-      }
+    if (videoRef.current?.requestFullscreen) {
+      videoRef.current.requestFullscreen();
     }
   };
 
   return (
-    <div className="min-h-screen pt-36 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div className="min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-white">
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs text-[var(--neu-text-secondary)] mb-8 font-medium">
-        <button onClick={() => navigate('/')} className="hover:text-[var(--neu-accent)] transition-colors cursor-pointer">
+      <nav className="flex items-center gap-2 text-xs text-slate-500 mb-8">
+        <button onClick={() => navigate('/')} className="hover:text-slate-900 cursor-pointer">
           Home
         </button>
         <span>/</span>
-        <button onClick={() => navigate('/products')} className="hover:text-[var(--neu-accent)] transition-colors cursor-pointer">
-          Collection
+        <button onClick={() => navigate('/products')} className="hover:text-slate-900 cursor-pointer">
+          Products
         </button>
         <span>/</span>
-        <span className="text-[var(--neu-text-primary)] font-bold truncate">{product.name}</span>
+        <span className="text-slate-900 font-semibold truncate">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 mb-20">
-        
-        {/* Left Column: Gallery */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
-          <div className="relative w-full aspect-square rounded-[36px] neu-card p-6 sm:p-8 flex items-center justify-center overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-16">
+        {/* Left Column: Product Gallery */}
+        <div className="lg:col-span-6 flex flex-col gap-4">
+          <div className="relative w-full aspect-square rounded-2xl bg-slate-50 border border-slate-200 p-6 flex items-center justify-center overflow-hidden">
             {isVideoActive && product.video ? (
-              <div className="relative w-full h-full flex items-center justify-center rounded-3xl neu-inset overflow-hidden p-2">
+              <div className="relative w-full h-full flex items-center justify-center">
                 <video
                   ref={videoRef}
                   src={product.video}
@@ -118,73 +107,49 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
                   loop
                   muted={isMuted}
                   playsInline
-                  className="w-full h-full object-contain rounded-2xl"
+                  className="w-full h-full object-contain rounded-xl"
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
                 />
 
-                <div className="absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between p-3 rounded-2xl neu-flat bg-[var(--neu-surface)]/90 backdrop-blur-md">
+                <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between p-2.5 rounded-xl bg-white/95 border border-slate-200">
                   <div className="flex items-center gap-2">
                     <button
                       onClick={toggleVideoPlayback}
-                      className="w-9 h-9 rounded-xl neu-button text-[var(--neu-text-primary)] flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center cursor-pointer"
                       title={isPlaying ? 'Pause' : 'Play'}
                     >
                       {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     </button>
                     <button
                       onClick={toggleAudio}
-                      className="w-9 h-9 rounded-xl neu-button text-[var(--neu-text-primary)] flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center cursor-pointer"
                       title={isMuted ? 'Unmute' : 'Mute'}
                     >
                       {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-[11px] text-[var(--neu-text-secondary)] font-mono font-bold">Original Footage</span>
-                    <button
-                      onClick={requestFullscreen}
-                      className="w-9 h-9 rounded-xl neu-button text-[var(--neu-text-primary)] flex items-center justify-center"
-                      title="Fullscreen"
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={requestFullscreen}
+                    className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center cursor-pointer"
+                    title="Fullscreen"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ) : (
-              <div
-                className="relative w-full h-full flex items-center justify-center overflow-hidden cursor-crosshair group rounded-[36px] neu-inset p-4"
-                onMouseEnter={() => setIsZoomed(true)}
-                onMouseLeave={() => setIsZoomed(false)}
-                onMouseMove={handleMouseMove}
-              >
-                <img
-                  src={product.images[selectedMediaIndex] || product.images[0]}
-                  alt={product.name}
-                  className={`w-full h-full object-contain rounded-[28px] filter drop-shadow-md transition-transform duration-200 ${
-                    isZoomed ? 'scale-175' : 'scale-100'
-                  }`}
-                  style={
-                    isZoomed
-                      ? {
-                          transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
-                        }
-                      : undefined
-                  }
-                />
-
-                <div className="absolute top-4 right-4 px-3 py-1 rounded-full neu-flat text-[10px] text-[var(--neu-text-secondary)] flex items-center gap-1.5 pointer-events-none group-hover:opacity-0 transition-opacity font-bold">
-                  <ZoomIn className="w-3.5 h-3.5 text-[var(--neu-accent)]" />
-                  <span>Hover to Zoom</span>
-                </div>
-              </div>
+              <img
+                src={product.images[selectedMediaIndex] || product.images[0]}
+                alt={product.name}
+                className="w-full h-full object-contain"
+              />
             )}
           </div>
 
           {/* Thumbnails */}
-          <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-none">
+          <div className="flex items-center gap-3 overflow-x-auto pb-1">
             {product.images.map((img, idx) => {
               const active = !isVideoActive && selectedMediaIndex === idx;
               return (
@@ -194,11 +159,11 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
                     setIsVideoActive(false);
                     setSelectedMediaIndex(idx);
                   }}
-                  className={`relative w-20 sm:w-24 aspect-square rounded-[22px] p-2 transition-all flex-shrink-0 cursor-pointer overflow-hidden ${
-                    active ? 'neu-inset' : 'neu-button'
+                  className={`w-18 h-18 sm:w-20 sm:h-20 rounded-xl p-1.5 border shrink-0 cursor-pointer bg-slate-50 ${
+                    active ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-slate-200'
                   }`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-contain rounded-2xl" />
+                  <img src={img} alt="" className="w-full h-full object-contain" />
                 </button>
               );
             })}
@@ -206,219 +171,183 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
             {product.video && (
               <button
                 onClick={() => setIsVideoActive(true)}
-                className={`relative w-20 sm:w-24 aspect-square rounded-[22px] p-2 transition-all flex-shrink-0 cursor-pointer overflow-hidden group ${
-                  isVideoActive ? 'neu-inset' : 'neu-button'
+                className={`relative w-18 h-18 sm:w-20 sm:h-20 rounded-xl p-1.5 border shrink-0 cursor-pointer bg-slate-900 text-white flex flex-col items-center justify-center ${
+                  isVideoActive ? 'ring-2 ring-blue-600' : 'border-slate-800'
                 }`}
               >
-                <img
-                  src={product.videoPoster || product.images[0]}
-                  alt="Video thumbnail"
-                  className="w-full h-full object-contain rounded-2xl opacity-75 group-hover:opacity-100 transition-opacity"
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-8 h-8 rounded-full neu-accent-btn flex items-center justify-center shadow-md">
-                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                  </div>
-                </div>
-                <span className="absolute bottom-1.5 left-0 right-0 text-[9px] text-center font-extrabold tracking-wider uppercase text-[var(--neu-text-primary)]">
-                  Video
-                </span>
+                <Play className="w-5 h-5 fill-current mb-1" />
+                <span className="text-[10px] font-semibold">Video</span>
               </button>
             )}
           </div>
         </div>
 
         {/* Right Column: Info & Actions */}
-        <div className="lg:col-span-5 flex flex-col justify-start text-left">
-          <div className="lux-tag mb-4 w-fit">
-            <span>TRENDOOOX • ENJOY THE TREND</span>
-          </div>
+        <div className="lg:col-span-6 flex flex-col text-left">
+          <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+            {brandName} Hardware
+          </span>
 
-          <h1 className="editorial-title text-3xl sm:text-5xl text-[#17191B] tracking-tight leading-tight mb-3">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight mb-2">
             {product.name}
           </h1>
 
-          <p className="editorial-sub text-sm sm:text-base text-[#B5A184] font-semibold mb-6">
-            {product.tagline}
-          </p>
+          <p className="text-sm text-slate-600 mb-6">{product.tagline}</p>
 
-          <div className="p-6 sm:p-7 rounded-3xl lux-card-light mb-8 flex items-baseline justify-between">
+          <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 mb-6 flex items-center justify-between">
             <div>
-              <span className="text-[10.5px] uppercase font-mono tracking-wider text-[#85898B] font-semibold block">
-                Standard Valuation
-              </span>
+              <span className="text-xs text-slate-500 block">Price (Incl. of all taxes)</span>
               <div className="flex items-baseline gap-3 mt-1">
-                <span className="text-3xl sm:text-4xl font-extrabold text-[#17191B] font-mono">
+                <span className="text-3xl font-extrabold text-slate-900">
                   ₹{product.price.toLocaleString('en-IN')}
                 </span>
-                {product.originalPrice && (
-                  <span className="text-base text-[#85898B] line-through font-mono font-medium">
+                {product.originalPrice && product.originalPrice > product.price && (
+                  <span className="text-base text-slate-400 line-through">
                     ₹{product.originalPrice.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="text-right">
+            <div>
               {product.stock > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#B5A184] font-bold bg-[#B5A184]/12 border border-[#B5A184]/30 px-3.5 py-1.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#B5A184]" />
-                  {product.stock} available
+                <span className="inline-block text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                  In Stock ({product.stock})
                 </span>
               ) : (
-                <span className="text-xs text-[#85898B] font-bold bg-black/05 border border-black/10 px-3 py-1.5 rounded-full">
+                <span className="inline-block text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
                   Out of Stock
                 </span>
               )}
             </div>
           </div>
 
-          <div className="space-y-3 mb-8">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#17191B]">
-              Product Overview
+          <div className="mb-6">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">
+              Description
             </h3>
-            <p className="text-xs sm:text-sm text-[#85898B] leading-relaxed font-normal">
-              {product.fullDescription}
-            </p>
+            <p className="text-sm text-slate-600 leading-relaxed">{product.fullDescription}</p>
           </div>
 
-          <div className="mb-8">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#17191B] mb-3">
-              Physical Specifications
+          <div className="mb-6">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">
+              Key Highlights
             </h3>
-            <div className="rounded-2xl border border-[#17191B]/08 divide-y divide-[#17191B]/06 overflow-hidden bg-white/60">
-              {product.specifications.map((spec, i) => (
-                <div key={i} className="px-5 py-3 flex items-center justify-between text-xs">
-                  <span className="text-[#85898B] font-medium">{spec.label}</span>
-                  <span className="text-[#17191B] font-mono font-bold text-right">{spec.value}</span>
-                </div>
+            <ul className="space-y-1.5 text-sm text-slate-700">
+              {product.highlights.map((h, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{h}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
-          {/* Quantity & CTAs */}
-          <div className="space-y-4 mb-8">
+          {/* Quantity & Actions */}
+          <div className="space-y-4 mb-6 pt-2">
             <div className="flex items-center gap-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#17191B]">
-                Quantity
-              </span>
-              <div className="lux-pill-track flex items-center">
+              <span className="text-xs font-bold uppercase text-slate-700">Quantity</span>
+              <div className="inline-flex items-center border border-slate-200 rounded-lg bg-white p-1">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-7 h-7 rounded-full bg-white text-[#17191B] hover:bg-[#17191B] hover:text-white font-bold flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-8 h-8 rounded hover:bg-slate-100 text-slate-900 font-bold cursor-pointer"
                 >
                   -
                 </button>
-                <span className="px-4 text-xs font-bold text-[#17191B] font-mono">
-                  {quantity}
-                </span>
+                <span className="px-4 text-sm font-bold text-slate-900">{quantity}</span>
                 <button
                   onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
                   disabled={quantity >= product.stock}
-                  className="w-7 h-7 rounded-full bg-white text-[#17191B] hover:bg-[#17191B] hover:text-white font-bold disabled:opacity-30 cursor-pointer flex items-center justify-center transition-colors"
+                  className="w-8 h-8 rounded hover:bg-slate-100 text-slate-900 font-bold disabled:opacity-30 cursor-pointer"
                 >
                   +
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={() => addToCart(product.id, quantity)}
                 disabled={product.stock <= 0}
-                className="py-4 px-6 rounded-full border border-[#17191B]/15 hover:border-[#B5A184] text-xs font-bold tracking-wider uppercase text-[#17191B] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 transition-colors bg-white/60"
+                className="min-h-[46px] py-3 px-6 rounded-lg border border-slate-900 text-slate-900 hover:bg-slate-50 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
               >
-                <ShoppingBag className="w-4 h-4 text-[#B5A184]" />
+                <ShoppingBag className="w-4 h-4" />
                 <span>Add to Cart</span>
               </button>
 
               <button
                 onClick={handleBuyNow}
                 disabled={product.stock <= 0}
-                className="py-4 px-6 rounded-full bg-[#17191B] text-white hover:bg-[#25282B] text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 transition-colors shadow-sm"
+                className="min-h-[46px] py-3 px-6 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
               >
-                <Zap className="w-4 h-4 text-[#B5A184]" />
+                <Zap className="w-4 h-4" />
                 <span>Buy Now</span>
               </button>
             </div>
           </div>
 
-          <div className="pt-6 border-t border-[var(--neu-shadow-dark)]/40 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-[var(--neu-text-secondary)] font-medium">
-            <div className="flex items-center gap-2.5">
-              <Truck className="w-4 h-4 text-[var(--neu-accent)] flex-shrink-0" />
-              <span>Complimentary Domestic Express Dispatch</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-[var(--neu-accent)] flex-shrink-0" />
-              <span>Reinforced Tamper-Proof Packaging</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <RotateCcw className="w-4 h-4 text-[var(--neu-accent)] flex-shrink-0" />
-              <span>Direct Concierge WhatsApp Support</span>
+          {/* Specifications Table */}
+          <div className="mb-6">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">
+              Specifications
+            </h3>
+            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 bg-white">
+              {product.specifications.map((spec, i) => (
+                <div key={i} className="px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm">
+                  <span className="text-slate-500">{spec.label}</span>
+                  <span className="text-slate-900 font-semibold text-right">{spec.value}</span>
+                </div>
+              ))}
             </div>
           </div>
 
+          <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600">
+            <div className="flex items-center gap-2">
+              <Truck className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>Free Pan-India Shipping</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>1-Year Warranty</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-slate-700 shrink-0" />
+              <span>WhatsApp Setup Help</span>
+            </div>
+          </div>
         </div>
-
       </div>
 
       {/* Related Product */}
       {relatedProduct && (
-        <section className="pt-16 border-t border-[var(--neu-shadow-dark)]/40 text-left">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <span className="text-xs font-bold tracking-wider uppercase text-[var(--neu-accent)]">
-                Explore Complementary Product
-              </span>
-              <h3 className="text-2xl font-extrabold text-[var(--neu-text-primary)] mt-1">
-                Complete The Setup
-              </h3>
-            </div>
-            <button
-              onClick={() => navigate(`/product/${relatedProduct.id}`)}
-              className="text-xs font-bold text-[var(--neu-accent)] hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <span>View Product</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
+        <section className="pt-10 border-t border-slate-200 text-left">
+          <h3 className="text-xl font-bold text-slate-900 mb-4">You may also like</h3>
           <div
             onClick={() => navigate(`/product/${relatedProduct.id}`)}
-            className="p-6 sm:p-8 rounded-[32px] bg-royal-glass border border-[rgba(0,102,255,0.35)] hover:border-[rgba(0,240,255,0.6)] shadow-[0_15px_40px_rgba(0,0,0,0.6),0_0_20px_rgba(0,102,255,0.25)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_35px_rgba(0,240,255,0.35)] transition-all duration-300 flex flex-col md:flex-row items-center justify-between gap-6 cursor-pointer group"
+            className="p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-slate-400 flex flex-col sm:flex-row items-center justify-between gap-5 cursor-pointer"
           >
-            <div className="flex items-center gap-6">
-              <div className="w-24 h-24 rounded-[24px] neu-inset border border-[rgba(0,102,255,0.25)] p-3 flex-shrink-0 flex items-center justify-center overflow-hidden">
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 p-2 shrink-0 flex items-center justify-center">
                 <img
                   src={relatedProduct.images[0]}
                   alt={relatedProduct.name}
-                  className="w-full h-full object-contain rounded-2xl group-hover:scale-105 transition-transform"
+                  className="w-full h-full object-contain"
                 />
               </div>
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#00F0FF]">
-                  {relatedProduct.id === 'fan' ? '4-Blade X-Form LED Fan' : '35W High-Output Spotlight'}
-                </span>
-                <h4 className="text-lg font-bold text-white group-hover:text-[#00F0FF] transition-colors mt-0.5">
-                  {relatedProduct.name}
-                </h4>
-                <p className="text-xs text-[#8EA8D1] max-w-lg mt-1 line-clamp-1 font-medium">
-                  {relatedProduct.shortDescription}
-                </p>
+                <h4 className="text-base font-bold text-slate-900">{relatedProduct.name}</h4>
+                <p className="text-xs text-slate-600 mt-1 line-clamp-1">{relatedProduct.shortDescription}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-6 self-end md:self-center">
-              <div className="text-right">
-                <span className="text-[10px] uppercase text-[#72C8FF] font-bold block">Price</span>
-                <span className="text-xl font-bold text-white font-mono drop-shadow-[0_0_8px_rgba(0,240,255,0.3)]">
-                  ₹{relatedProduct.price.toLocaleString('en-IN')}
-                </span>
-              </div>
-              <div className="px-5 py-2.5 rounded-2xl neu-button text-xs font-bold text-[#00F0FF] flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
-                <span>View Details</span>
+            <div className="flex items-center gap-4 self-end sm:self-center">
+              <span className="text-lg font-extrabold text-slate-900">
+                ₹{relatedProduct.price.toLocaleString('en-IN')}
+              </span>
+              <span className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold flex items-center gap-1">
+                <span>View</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </div>
+              </span>
             </div>
           </div>
         </section>

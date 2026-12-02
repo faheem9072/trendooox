@@ -14,14 +14,16 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
+import { PolicyPage } from './pages/PolicyPage';
 
 const AppContent: React.FC = () => {
   const { currentPath } = useShop();
 
   const renderCurrentRoute = () => {
-    const cleanPath = currentPath.length > 1 && currentPath.endsWith('/') 
-      ? currentPath.slice(0, -1) 
-      : currentPath;
+    const cleanPath =
+      currentPath.length > 1 && currentPath.endsWith('/')
+        ? currentPath.slice(0, -1)
+        : currentPath;
 
     if (cleanPath === '/' || cleanPath === '') {
       return <HomePage />;
@@ -29,11 +31,9 @@ const AppContent: React.FC = () => {
     if (cleanPath === '/products') {
       return <ProductsPage />;
     }
-    if (cleanPath === '/product/fan') {
-      return <ProductDetailPage productId="fan" />;
-    }
-    if (cleanPath === '/product/spotlight') {
-      return <ProductDetailPage productId="spotlight" />;
+    if (cleanPath.startsWith('/product/')) {
+      const id = cleanPath.replace('/product/', '');
+      return <ProductDetailPage productId={id} />;
     }
     if (cleanPath === '/about') {
       return <AboutPage />;
@@ -47,30 +47,29 @@ const AppContent: React.FC = () => {
     if (cleanPath === '/admin') {
       return <AdminDashboard />;
     }
+    if (cleanPath === '/privacy-policy') {
+      return <PolicyPage type="privacy" />;
+    }
+    if (cleanPath === '/terms') {
+      return <PolicyPage type="terms" />;
+    }
+    if (cleanPath === '/refund-policy') {
+      return <PolicyPage type="refund" />;
+    }
+    if (cleanPath === '/shipping-policy') {
+      return <PolicyPage type="shipping" />;
+    }
 
     return <HomePage />;
   };
 
   return (
-    <div className="relative min-h-screen bg-[#04050c] text-[#e9f0ff] flex flex-col justify-between selection:bg-[#4cc9ff] selection:text-[#04050c] transition-colors duration-300">
-      {/* Top Floating Neumorphic Navigation Bar */}
+    <div className="relative min-h-screen bg-white text-slate-900 flex flex-col justify-between">
       <Navbar />
-
-      {/* Main Routed Page Content */}
-      <main className="flex-1 w-full flex flex-col">
-        {renderCurrentRoute()}
-      </main>
-
-      {/* Persistent Shopping Cart Slide-over Drawer */}
+      <main className="flex-1 w-full flex flex-col">{renderCurrentRoute()}</main>
       <CartDrawer />
-
-      {/* Quick Search Modal for Fan & Spotlight */}
       <QuickSearchModal />
-
-      {/* Floating WhatsApp Quick Contact Button */}
       <WhatsAppButton />
-
-      {/* Tactile Neumorphic Footer */}
       <Footer />
     </div>
   );

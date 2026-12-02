@@ -1,89 +1,71 @@
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import type { Product, CartItem, Order, SiteSettings, OrderStatus, PaymentStatus, CustomerDetails, PaymentMethod } from '../types';
+import type {
+  Product,
+  CartItem,
+  Order,
+  SiteSettings,
+  OrderStatus,
+  PaymentStatus,
+  CustomerDetails,
+  PaymentMethod,
+} from '../types';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS } from '../data/initialData';
-import { playClick, playChime, playSwell, isSoundEnabled, setSoundEnabled } from '../utils/sound';
 
 interface ShopContextType {
   products: Product[];
   getProduct: (id: string) => Product | undefined;
   updateProduct: (product: Product) => void;
+  addProduct: (product: Product) => void;
+  deleteProduct: (productId: string) => void;
   resetProductsToDefault: () => void;
-  
+
   cart: CartItem[];
-  addToCart: (productId: 'fan' | 'spotlight', quantity?: number) => void;
+  addToCart: (productId: string, quantity?: number) => void;
   removeFromCart: (productId: string) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   cartCount: number;
   cartSubtotal: number;
-  
+
   orders: Order[];
-  createOrder: (data: { customer: CustomerDetails; paymentMethod: PaymentMethod }) => Order;
+  createOrder: (data: {
+    customer: CustomerDetails;
+    paymentMethod: PaymentMethod;
+    transactionId?: string;
+    paymentStatus?: PaymentStatus;
+  }) => Order;
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
   updatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
   cancelOrder: (orderId: string) => void;
-  
+
   settings: SiteSettings;
   updateSettings: (newSettings: Partial<SiteSettings>) => void;
-  
+
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
-  
+
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
-  
+
   currentPath: string;
   navigate: (path: string) => void;
-  
+
   isAdmin: boolean;
   loginAdmin: (passkey: string) => boolean;
   logoutAdmin: () => void;
-
-  soundActive: boolean;
-  toggleSound: () => void;
-
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
 }
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'trendooox_products_v3',
-  CART: 'trendooox_cart_v3',
-  ORDERS: 'trendooox_orders_v3',
-  SETTINGS: 'trendooox_settings_v3',
-  ADMIN_AUTH: 'trendooox_admin_auth_v3',
-  THEME: 'trendooox_theme_v3',
+  PRODUCTS: 'findo_products_v1',
+  CART: 'findo_cart_v1',
+  ORDERS: 'findo_orders_v1',
+  SETTINGS: 'findo_settings_v1',
+  ADMIN_AUTH: 'findo_admin_auth_v1',
 };
 
 export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Theme state: defaults to 'light' to match the user's uploaded Neumorphism screenshot
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEYS.THEME);
-      if (stored === 'dark' || stored === 'light') return stored;
-    }
-    return 'light';
-  });
-
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      if (theme === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      } else {
-        document.documentElement.removeAttribute('data-theme');
-      }
-      localStorage.setItem(STORAGE_KEYS.THEME, theme);
-    }
-  }, [theme]);
-
-  const toggleTheme = () => {
-    playClick();
-    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-  };
-
-  // Products state
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
@@ -97,7 +79,6 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return INITIAL_PRODUCTS;
   });
 
-  // Cart state
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.CART);
@@ -108,7 +89,6 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return [];
   });
 
-  // Orders state
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
@@ -118,56 +98,53 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     return [
       {
-        id: 'EKORE-94812',
-        createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
+        id: 'FINDO-10428',
+        createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
         customer: {
-          fullName: 'Arjun Mehta',
-          mobileNumber: '+91 98201 54321',
-          email: 'arjun.mehta@example.com',
-          houseBuilding: 'Penthouse 14B, Luminara Tower',
-          streetLocality: 'Golf Course Extension Road',
-          city: 'Gurugram',
-          state: 'Haryana',
-          pinCode: '122002',
+          fullName: 'Rahul Nair',
+          mobileNumber: '+91 98470 11223',
+          email: 'rahul.nair@example.com',
+          houseBuilding: 'Shop 12, Centre Square',
+          streetLocality: 'MG Road',
+          city: 'Kochi',
+          state: 'Kerala',
+          pinCode: '682035',
         },
         items: [
           {
             productId: 'fan',
-            name: 'TRENDOOOX Premium 4-Blade X-Design LED Ceiling Fan',
-            price: 18999,
+            name: 'FINDO 4-Blade 3D Hologram LED Fan',
+            price: 9999,
             quantity: 1,
             image: '/assets/fan_x_front.png',
           },
         ],
-        subtotal: 18999,
+        subtotal: 9999,
         shippingCharge: 0,
-        total: 18999,
-        paymentMethod: 'upi',
+        total: 9999,
+        paymentMethod: 'razorpay',
         paymentStatus: 'paid',
-        orderStatus: 'shipped',
-        transactionId: 'UPI-REF-9921820491',
+        orderStatus: 'confirmed',
+        transactionId: 'pay_RzpDemo994218',
       },
     ];
   });
 
-  // Settings state
   const [settings, setSettings] = useState<SiteSettings>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      if (saved) return JSON.parse(saved);
+      if (saved) return { ...INITIAL_SETTINGS, ...JSON.parse(saved) };
     } catch {
       // fallback
     }
     return INITIAL_SETTINGS;
   });
 
-  // UI state
-  const [cartOpen, setCartOpenState] = useState(false);
-  const [searchOpen, setSearchOpenState] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(() => {
     return localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH) === 'true';
   });
-  const [soundActive, setSoundActive] = useState(() => isSoundEnabled());
 
   const [currentPath, setCurrentPath] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -186,17 +163,16 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const navigate = (path: string) => {
-    playClick();
     setCurrentPath(path);
     window.history.pushState({}, '', path);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   };
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
     } catch {
-      // fallback
+      // ignore
     }
   }, [products]);
 
@@ -204,7 +180,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
     } catch {
-      // fallback
+      // ignore
     }
   }, [cart]);
 
@@ -212,7 +188,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
     } catch {
-      // fallback
+      // ignore
     }
   }, [orders]);
 
@@ -220,94 +196,79 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     } catch {
-      // fallback
+      // ignore
     }
   }, [settings]);
 
-  const toggleSound = () => {
-    const next = !soundActive;
-    setSoundActive(next);
-    setSoundEnabled(next);
-    if (next) playChime();
-  };
-
-  const setCartOpen = (open: boolean) => {
-    if (open) playSwell();
-    else playClick();
-    setCartOpenState(open);
-  };
-
-  const setSearchOpen = (open: boolean) => {
-    if (open) playSwell();
-    else playClick();
-    setSearchOpenState(open);
-  };
-
-  const getProduct = (id: string) => {
-    return products.find(p => p.id === id);
-  };
+  const getProduct = (id: string) => products.find((p) => p.id === id);
 
   const updateProduct = (updated: Product) => {
-    setProducts(prev => prev.map(p => (p.id === updated.id ? updated : p)));
-    playClick();
+    setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const addProduct = (product: Product) => {
+    setProducts((prev) => [...prev, product]);
+  };
+
+  const deleteProduct = (productId: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
   };
 
   const resetProductsToDefault = () => {
     setProducts(INITIAL_PRODUCTS);
-    playClick();
   };
 
-  const addToCart = (productId: 'fan' | 'spotlight', quantity = 1) => {
-    const targetProduct = products.find(p => p.id === productId);
+  const addToCart = (productId: string, quantity = 1) => {
+    const targetProduct = products.find((p) => p.id === productId);
     if (!targetProduct || !targetProduct.isActive || targetProduct.stock <= 0) return;
 
-    setCart(prev => {
-      const existing = prev.find(item => item.product.id === productId);
+    setCart((prev) => {
+      const existing = prev.find((item) => item.product.id === productId);
       if (existing) {
         const newQty = Math.min(existing.quantity + quantity, targetProduct.stock);
-        return prev.map(item =>
+        return prev.map((item) =>
           item.product.id === productId ? { ...item, quantity: newQty } : item
         );
       }
       return [...prev, { product: targetProduct, quantity: Math.min(quantity, targetProduct.stock) }];
     });
 
-    playChime();
-    setCartOpenState(true);
+    setCartOpen(true);
   };
 
   const removeFromCart = (productId: string) => {
-    playClick();
-    setCart(prev => prev.filter(item => item.product.id !== productId));
+    setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
   const updateCartQuantity = (productId: string, quantity: number) => {
-    playClick();
     if (quantity <= 0) {
       removeFromCart(productId);
       return;
     }
-    const targetProduct = products.find(p => p.id === productId);
+    const targetProduct = products.find((p) => p.id === productId);
     const maxStock = targetProduct ? targetProduct.stock : 99;
     const finalQty = Math.min(quantity, maxStock);
 
-    setCart(prev =>
-      prev.map(item =>
+    setCart((prev) =>
+      prev.map((item) =>
         item.product.id === productId ? { ...item, quantity: finalQty } : item
       )
     );
   };
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const clearCart = () => setCart([]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartSubtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
-  const createOrder = (data: { customer: CustomerDetails; paymentMethod: PaymentMethod }): Order => {
-    const orderId = `EKORE-${Math.floor(10000 + Math.random() * 90000)}`;
-    const items = cart.map(item => ({
+  const createOrder = (data: {
+    customer: CustomerDetails;
+    paymentMethod: PaymentMethod;
+    transactionId?: string;
+    paymentStatus?: PaymentStatus;
+  }): Order => {
+    const orderId = `FINDO-${Math.floor(10000 + Math.random() * 90000)}`;
+    const items = cart.map((item) => ({
       productId: item.product.id,
       name: item.product.name,
       price: item.product.price,
@@ -328,14 +289,19 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       shippingCharge,
       total,
       paymentMethod: data.paymentMethod,
-      paymentStatus: data.paymentMethod === 'cod' ? 'pending' : 'paid',
+      paymentStatus:
+        data.paymentStatus ?? (data.paymentMethod === 'cod' ? 'pending' : 'paid'),
       orderStatus: 'confirmed',
-      transactionId: data.paymentMethod === 'cod' ? undefined : `TXN-${Date.now().toString(36).toUpperCase()}`,
+      transactionId:
+        data.transactionId ||
+        (data.paymentMethod === 'cod'
+          ? undefined
+          : `TXN-${Date.now().toString(36).toUpperCase()}`),
     };
 
-    setProducts(prev =>
-      prev.map(prod => {
-        const cartItem = cart.find(ci => ci.product.id === prod.id);
+    setProducts((prev) =>
+      prev.map((prod) => {
+        const cartItem = cart.find((ci) => ci.product.id === prod.id);
         if (cartItem) {
           return { ...prod, stock: Math.max(0, prod.stock - cartItem.quantity) };
         }
@@ -343,41 +309,35 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       })
     );
 
-    setOrders(prev => [newOrder, ...prev]);
+    setOrders((prev) => [newOrder, ...prev]);
     clearCart();
-    playChime();
     return newOrder;
   };
 
   const updateOrderStatus = (orderId: string, status: OrderStatus) => {
-    playClick();
-    setOrders(prev =>
-      prev.map(o => (o.id === orderId ? { ...o, orderStatus: status } : o))
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, orderStatus: status } : o))
     );
   };
 
   const updatePaymentStatus = (orderId: string, status: PaymentStatus) => {
-    playClick();
-    setOrders(prev =>
-      prev.map(o => (o.id === orderId ? { ...o, paymentStatus: status } : o))
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, paymentStatus: status } : o))
     );
   };
 
   const cancelOrder = (orderId: string) => {
-    playClick();
     updateOrderStatus(orderId, 'cancelled');
   };
 
   const updateSettings = (newSettings: Partial<SiteSettings>) => {
-    playClick();
-    setSettings(prev => ({ ...prev, ...newSettings }));
+    setSettings((prev) => ({ ...prev, ...newSettings }));
   };
 
   const loginAdmin = (passkey: string): boolean => {
     if (passkey === settings.adminPasskey) {
       setIsAdmin(true);
       localStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, 'true');
-      playChime();
       return true;
     }
     return false;
@@ -386,7 +346,6 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logoutAdmin = () => {
     setIsAdmin(false);
     localStorage.removeItem(STORAGE_KEYS.ADMIN_AUTH);
-    playClick();
   };
 
   return (
@@ -395,6 +354,8 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         products,
         getProduct,
         updateProduct,
+        addProduct,
+        deleteProduct,
         resetProductsToDefault,
         cart,
         addToCart,
@@ -419,10 +380,6 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isAdmin,
         loginAdmin,
         logoutAdmin,
-        soundActive,
-        toggleSound,
-        theme,
-        toggleTheme,
       }}
     >
       {children}

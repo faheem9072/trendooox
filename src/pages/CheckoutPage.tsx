@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useShop } from '../context/ShopContext';
-import type { CustomerDetails, PaymentMethod } from '../types';
-import confetti from 'canvas-confetti';
+import type { CustomerDetails, PaymentMethod, Order } from '../types';
 import {
   ShieldCheck,
   CreditCard,
@@ -12,8 +11,30 @@ import {
   ArrowRight,
   Copy,
   Printer,
-  Sparkles,
+  ExternalLink,
 } from 'lucide-react';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+    };
+  }
+}
+
+const loadRazorpayScript = (): Promise<boolean> => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 export const CheckoutPage: React.FC = () => {
   const { cart, cartSubtotal, settings, createOrder, navigate } = useShop();
@@ -29,19 +50,21 @@ export const CheckoutPage: React.FC = () => {
     pinCode: '',
   });
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
-  const [completedOrder, setCompletedOrder] = useState<any>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [upiCopied, setUpiCopied] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [paymentError, setPaymentError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const brandName = settings.brandName || 'FINDO';
   const shipping = settings.deliveryCharge;
   const total = cartSubtotal + shipping;
 
   const validate = () => {
     const errs: Record<string, string> = {};
     if (!customer.fullName.trim()) errs.fullName = 'Full Name is required';
-    if (!customer.mobileNumber.trim() || customer.mobileNumber.length < 10)
+    if (!customer.mobileNumber.trim() || customer.mobileNumber.replace(/\D/g, '').length < 10)
       errs.mobileNumber = 'Valid 10-digit Mobile Number required';
     if (!customer.email.trim() || !customer.email.includes('@'))
       errs.email = 'Valid Email Address required';
@@ -49,36 +72,93 @@ export const CheckoutPage: React.FC = () => {
     if (!customer.streetLocality.trim()) errs.streetLocality = 'Street / Locality required';
     if (!customer.city.trim()) errs.city = 'City required';
     if (!customer.state.trim()) errs.state = 'State required';
-    if (!customer.pinCode.trim() || customer.pinCode.length < 6)
+    if (!customer.pinCode.trim() || customer.pinCode.trim().length < 6)
       errs.pinCode = 'Valid 6-digit PIN Code required';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPaymentError('');
     if (!validate()) return;
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const order = createOrder({
-        customer,
-        paymentMethod,
-      });
-      setCompletedOrder(order);
-      setIsSubmitting(false);
 
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#2563EB', '#60A5FA', '#38BDF8', '#1E293B'],
-        });
-      } catch {
-        // fallback
+    // 1. Razorpay Checkout flow
+    if (paymentMethod === 'razorpay') {
+      const keyId = settings.razorpayKeyId?.trim();
+      const paymentLink = settings.razorpayPaymentLink?.trim();
+
+      if (keyId) {
+        const loaded = await loadRazorpayScript();
+        if (!loaded || !window.Razorpay) {
+          setPaymentError('Unable to load Razorpay checkout. Please check your connection or use UPI / COD.');
+          setIsSubmitting(false);
+          return;
+        }
+
+        const options = {
+          key: keyId,
+          amount: Math.round(total * 100),
+          currency: 'INR',
+          name: brandName,
+          description: `${brandName} Order (${cart.length} item${cart.length > 1 ? 's' : ''})`,
+          prefill: {
+            name: customer.fullName,
+            email: customer.email,
+            contact: customer.mobileNumber,
+          },
+          notes: {
+            address: `${customer.houseBuilding}, ${customer.streetLocality}, ${customer.city}, ${customer.state} - ${customer.pinCode}`,
+            domain: settings.domainName || 'findo.in',
+          },
+          theme: {
+            color: '#0f172a',
+          },
+          handler: (response: { razorpay_payment_id?: string }) => {
+            const order = createOrder({
+              customer,
+              paymentMethod: 'razorpay',
+              paymentStatus: 'paid',
+              transactionId: response.razorpay_payment_id || `RZP-${Date.now()}`,
+            });
+            setCompletedOrder(order);
+            setIsSubmitting(false);
+          },
+          modal: {
+            ondismiss: () => {
+              setIsSubmitting(false);
+            },
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+        return;
       }
-    }, 800);
+
+      if (paymentLink) {
+        const order = createOrder({
+          customer,
+          paymentMethod: 'razorpay',
+          paymentStatus: 'pending',
+          transactionId: `RZPLINK-${Date.now().toString(36).toUpperCase()}`,
+        });
+        setCompletedOrder(order);
+        setIsSubmitting(false);
+        window.open(paymentLink, '_blank', 'noopener,noreferrer');
+        return;
+      }
+    }
+
+    // 2. Direct UPI / COD / Fallback Order creation
+    const order = createOrder({
+      customer,
+      paymentMethod,
+    });
+    setCompletedOrder(order);
+    setIsSubmitting(false);
   };
 
   const copyUpiId = () => {
@@ -89,89 +169,104 @@ export const CheckoutPage: React.FC = () => {
 
   const handleWhatsAppEnquiry = () => {
     const cleanPhone = settings.whatsappNumber.replace(/[^0-9]/g, '');
-    const itemsList = cart.map((i) => `• ${i.product.name} (x${i.quantity}) - ₹${(i.product.price * i.quantity).toLocaleString('en-IN')}`).join('\n');
-    const msg = `*TRENDOOOX ORDER ENQUIRY (ENJOY THE TREND)*\n\n` +
-      `*Customer:* ${customer.fullName || 'Prospective Customer'}\n` +
-      `*Phone:* ${customer.mobileNumber || 'Not specified'}\n` +
-      `*Address:* ${customer.houseBuilding}, ${customer.streetLocality}, ${customer.city}, ${customer.state} - ${customer.pinCode}\n\n` +
-      `*Items Requested:*\n${itemsList}\n\n` +
-      `*Subtotal:* ₹${cartSubtotal.toLocaleString('en-IN')}\n` +
-      `*Delivery:* ${shipping === 0 ? 'Complimentary' : `₹${shipping}`}\n` +
-      `*Total:* ₹${total.toLocaleString('en-IN')}\n\n` +
-      `Please confirm stock availability and dispatch time.`;
+    const itemsList = cart
+      .map(
+        (i) =>
+          `- ${i.product.name} (x${i.quantity}) - Rs.${(
+            i.product.price * i.quantity
+          ).toLocaleString('en-IN')}`
+      )
+      .join('\n');
+    const msg =
+      `*${brandName} ORDER ENQUIRY*\n\n` +
+      `Name: ${customer.fullName || 'Customer'}\n` +
+      `Phone: ${customer.mobileNumber || 'Not provided'}\n` +
+      `Address: ${customer.houseBuilding}, ${customer.streetLocality}, ${customer.city}, ${customer.state} - ${customer.pinCode}\n\n` +
+      `Items:\n${itemsList}\n\n` +
+      `Total: Rs.${total.toLocaleString('en-IN')}`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   if (completedOrder) {
     return (
-      <div className="min-h-screen pt-36 pb-24 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-left">
-        <div className="rounded-[40px] neu-card p-8 sm:p-12">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-14 h-14 rounded-2xl neu-button flex items-center justify-center text-emerald-600">
-              <CheckCircle2 className="w-8 h-8" />
+      <div className="min-h-screen py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-left bg-white">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10">
+          <div className="flex items-center gap-4 mb-5">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-[var(--neu-accent)]">
-                Order Placed Successfully
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
+                Order Confirmed
               </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--neu-text-primary)]">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
                 Thank You, {completedOrder.customer.fullName}
               </h1>
             </div>
           </div>
 
-          <p className="text-sm text-[var(--neu-text-secondary)] mb-8 leading-relaxed font-medium">
-            Your official order has been logged into the TRENDOOOX registry. Our dispatch team has initiated hardware preparation and tamper-proof packaging. Enjoy The Trend.
+          <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+            Your order with <strong>{brandName}</strong> has been placed successfully. We will confirm dispatch details via WhatsApp and email.
           </p>
 
-          <div className="p-6 rounded-3xl neu-inset space-y-4 mb-8">
-            <div className="flex justify-between items-center text-xs pb-3 border-b border-[var(--neu-shadow-dark)]/30">
-              <span className="text-[var(--neu-text-secondary)] font-semibold">Order Reference Number</span>
-              <span className="text-[var(--neu-accent)] font-mono font-extrabold text-sm tracking-wider">
-                {completedOrder.id}
-              </span>
+          <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3 mb-6 text-xs sm:text-sm">
+            <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+              <span className="text-slate-500">Order ID</span>
+              <span className="text-slate-900 font-mono font-bold">{completedOrder.id}</span>
             </div>
-            <div className="flex justify-between items-center text-xs pb-3 border-b border-[var(--neu-shadow-dark)]/30">
-              <span className="text-[var(--neu-text-secondary)] font-semibold">Date & Time</span>
-              <span className="text-[var(--neu-text-primary)] font-mono font-medium">
+            <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+              <span className="text-slate-500">Date</span>
+              <span className="text-slate-900 font-medium">
                 {new Date(completedOrder.createdAt).toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="flex justify-between items-center text-xs pb-3 border-b border-[var(--neu-shadow-dark)]/30">
-              <span className="text-[var(--neu-text-secondary)] font-semibold">Payment Mode</span>
-              <span className="text-[var(--neu-text-primary)] font-bold uppercase">{completedOrder.paymentMethod}</span>
+            <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+              <span className="text-slate-500">Payment Method</span>
+              <span className="text-slate-900 font-semibold uppercase">
+                {completedOrder.paymentMethod} ({completedOrder.paymentStatus})
+              </span>
             </div>
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-[var(--neu-text-secondary)] font-semibold">Total Amount</span>
-              <span className="text-[var(--neu-text-primary)] font-mono font-extrabold text-base">
+            {completedOrder.transactionId && (
+              <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+                <span className="text-slate-500">Reference ID</span>
+                <span className="text-slate-900 font-mono text-xs">{completedOrder.transactionId}</span>
+              </div>
+            )}
+            <div className="flex justify-between items-center pt-1">
+              <span className="text-slate-700 font-bold">Total</span>
+              <span className="text-slate-900 font-extrabold text-base">
                 ₹{completedOrder.total.toLocaleString('en-IN')}
               </span>
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl neu-flat text-xs text-[var(--neu-text-secondary)] space-y-1 mb-8 font-medium">
-            <span className="font-extrabold text-[var(--neu-text-primary)] block mb-1">
-              Insured Shipping Destination:
-            </span>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1 mb-6">
+            <span className="font-bold text-slate-900 block mb-1">Delivery Address:</span>
             <p>{completedOrder.customer.fullName}</p>
-            <p>{completedOrder.customer.houseBuilding}, {completedOrder.customer.streetLocality}</p>
-            <p>{completedOrder.customer.city}, {completedOrder.customer.state} - {completedOrder.customer.pinCode}</p>
-            <p>Contact: {completedOrder.customer.mobileNumber} | {completedOrder.customer.email}</p>
+            <p>
+              {completedOrder.customer.houseBuilding}, {completedOrder.customer.streetLocality}
+            </p>
+            <p>
+              {completedOrder.customer.city}, {completedOrder.customer.state} - {completedOrder.customer.pinCode}
+            </p>
+            <p>
+              {completedOrder.customer.mobileNumber} | {completedOrder.customer.email}
+            </p>
           </div>
 
-          <div className="flex flex-wrap gap-4 pt-4 border-t border-[var(--neu-shadow-dark)]/30">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => window.print()}
-              className="px-6 py-3.5 rounded-2xl neu-button text-xs font-bold text-[var(--neu-text-primary)] flex items-center gap-2 cursor-pointer"
+              className="px-5 py-3 rounded-lg border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-2 cursor-pointer hover:bg-slate-50"
             >
               <Printer className="w-4 h-4" />
-              <span>Print Order Receipt</span>
+              <span>Print Receipt</span>
             </button>
             <button
               onClick={() => navigate('/')}
-              className="px-6 py-3.5 rounded-2xl neu-accent-btn text-xs font-bold flex items-center gap-2 cursor-pointer"
+              className="px-5 py-3 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer hover:bg-slate-800"
             >
-              <span>Return to TRENDOOOX Store</span>
+              <span>Back to {brandName} Store</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -182,154 +277,218 @@ export const CheckoutPage: React.FC = () => {
 
   if (cart.length === 0) {
     return (
-      <div className="min-h-screen pt-36 pb-24 px-4 text-center max-w-md mx-auto">
-        <h2 className="text-2xl font-bold text-[var(--neu-text-primary)] mb-3">Your Cart is Empty</h2>
-        <p className="text-sm text-[var(--neu-text-secondary)] mb-8 font-medium">
-          Please add a product to your cart before proceeding to checkout.
+      <div className="min-h-screen py-24 px-4 text-center max-w-md mx-auto bg-white">
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Your Cart is Empty</h2>
+        <p className="text-sm text-slate-600 mb-6">
+          Add a product to your cart before proceeding to checkout.
         </p>
         <button
           onClick={() => navigate('/products')}
-          className="px-8 py-3.5 rounded-2xl neu-accent-btn font-bold text-xs uppercase tracking-wider cursor-pointer"
+          className="px-6 py-3 rounded-lg bg-slate-900 text-white font-semibold text-sm cursor-pointer hover:bg-slate-800"
         >
-          Explore Collection
+          Browse Products
         </button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-36 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      <div className="mb-10 text-left">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full neu-flat text-xs font-bold text-[var(--neu-accent)] tracking-[0.2em] uppercase mb-3">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Secure Checkout</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[var(--neu-text-primary)] tracking-tight">
-          Complete Your Order
+    <div className="min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-white">
+      <div className="mb-8 text-left">
+        <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+          {brandName} Checkout
+        </span>
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">
+          Shipping &amp; Payment
         </h1>
       </div>
 
-      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        
-        {/* Left Column: Customer & Delivery Details */}
-        <div className="lg:col-span-7 space-y-8 text-left">
-          
-          <div className="p-6 sm:p-8 rounded-[36px] neu-card space-y-6">
-            <div className="flex items-center justify-between border-b border-[var(--neu-shadow-dark)]/40 pb-4">
-              <h2 className="text-lg font-extrabold text-[var(--neu-text-primary)]">1. Delivery & Contact Details</h2>
-              <span className="text-xs text-[var(--neu-text-secondary)] font-medium">All fields required</span>
+      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Customer & Payment */}
+        <div className="lg:col-span-7 space-y-6 text-left">
+          <div className="p-5 sm:p-7 rounded-2xl border border-slate-200 bg-white space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                1. Delivery Details
+              </h2>
+              <span className="text-xs text-slate-500">All fields required</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">Full Name</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Full Name
+                </label>
                 <input
                   type="text"
-                  placeholder="e.g. Vikram Sharma"
+                  placeholder="Enter full name"
                   value={customer.fullName}
                   onChange={(e) => setCustomer({ ...customer, fullName: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.fullName && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.fullName}</p>}
+                {errors.fullName && (
+                  <p className="text-xs text-red-600 mt-1">{errors.fullName}</p>
+                )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">Mobile Number</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Mobile Number
+                </label>
                 <input
                   type="tel"
                   placeholder="10-digit mobile number"
                   value={customer.mobileNumber}
                   onChange={(e) => setCustomer({ ...customer, mobileNumber: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.mobileNumber && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.mobileNumber}</p>}
+                {errors.mobileNumber && (
+                  <p className="text-xs text-red-600 mt-1">{errors.mobileNumber}</p>
+                )}
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">Email Address</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Email Address
+                </label>
                 <input
                   type="email"
-                  placeholder="for invoice and tracking updates"
+                  placeholder="you@example.com"
                   value={customer.email}
                   onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.email && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.email}</p>}
+                {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">House / Flat / Building</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  House / Shop / Building
+                </label>
                 <input
                   type="text"
-                  placeholder="Flat 402, Signature Tower"
+                  placeholder="Shop 12, Main Complex"
                   value={customer.houseBuilding}
                   onChange={(e) => setCustomer({ ...customer, houseBuilding: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.houseBuilding && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.houseBuilding}</p>}
+                {errors.houseBuilding && (
+                  <p className="text-xs text-red-600 mt-1">{errors.houseBuilding}</p>
+                )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">Street / Locality</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Street / Locality
+                </label>
                 <input
                   type="text"
-                  placeholder="Golf Course Road"
+                  placeholder="MG Road"
                   value={customer.streetLocality}
                   onChange={(e) => setCustomer({ ...customer, streetLocality: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.streetLocality && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.streetLocality}</p>}
+                {errors.streetLocality && (
+                  <p className="text-xs text-red-600 mt-1">{errors.streetLocality}</p>
+                )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">City</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
                 <input
                   type="text"
-                  placeholder="Gurugram"
+                  placeholder="Kochi"
                   value={customer.city}
                   onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.city && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.city}</p>}
+                {errors.city && <p className="text-xs text-red-600 mt-1">{errors.city}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">State</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">State</label>
                 <input
                   type="text"
-                  placeholder="Haryana"
+                  placeholder="Kerala"
                   value={customer.state}
                   onChange={(e) => setCustomer({ ...customer, state: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.state && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.state}</p>}
+                {errors.state && <p className="text-xs text-red-600 mt-1">{errors.state}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--neu-text-secondary)] mb-1.5">PIN Code</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  PIN Code
+                </label>
                 <input
                   type="text"
-                  placeholder="122002"
+                  placeholder="682035"
                   value={customer.pinCode}
                   onChange={(e) => setCustomer({ ...customer, pinCode: e.target.value })}
-                  className="w-full neu-inset rounded-2xl px-4 py-3 text-sm text-[var(--neu-text-primary)] focus:outline-none font-medium"
+                  className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
-                {errors.pinCode && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.pinCode}</p>}
+                {errors.pinCode && <p className="text-xs text-red-600 mt-1">{errors.pinCode}</p>}
               </div>
             </div>
           </div>
 
-          {/* Payment Method Selector */}
-          <div className="p-6 sm:p-8 rounded-[36px] neu-card space-y-6">
-            <div className="flex items-center justify-between border-b border-[var(--neu-shadow-dark)]/40 pb-4">
-              <h2 className="text-lg font-extrabold text-[var(--neu-text-primary)]">2. Select Payment Mode</h2>
-              <span className="text-xs text-[var(--neu-accent)] font-bold">Zero Surcharge</span>
+          {/* Payment Options */}
+          <div className="p-5 sm:p-7 rounded-2xl border border-slate-200 bg-white space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                2. Payment Method
+              </h2>
+              <span className="text-xs font-semibold text-emerald-600">Secure Checkout</span>
             </div>
 
             <div className="space-y-3">
+              {/* Razorpay */}
               <label
-                className={`p-4 rounded-2xl flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === 'upi' ? 'neu-inset' : 'neu-button'
+                className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer ${
+                  paymentMethod === 'razorpay'
+                    ? 'border-slate-900 bg-slate-50'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="razorpay"
+                    checked={paymentMethod === 'razorpay'}
+                    onChange={() => setPaymentMethod('razorpay')}
+                    className="accent-slate-900"
+                  />
+                  <div>
+                    <span className="text-sm font-bold text-slate-900 block">
+                      Razorpay (UPI, Cards, NetBanking, Wallets)
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {settings.razorpayKeyId
+                        ? 'Instant Razorpay Checkout Enabled'
+                        : settings.razorpayPaymentLink
+                        ? 'Redirects to Official Razorpay Payment Page'
+                        : 'Pay securely via Razorpay'}
+                    </span>
+                  </div>
+                </div>
+                <CreditCard className="w-5 h-5 text-blue-600 shrink-0" />
+              </label>
+
+              {paymentMethod === 'razorpay' && settings.razorpayPaymentLink && !settings.razorpayKeyId && (
+                <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center justify-between gap-2">
+                  <span>Clicking Confirm Order will open your Razorpay Payment Link.</span>
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                </div>
+              )}
+
+              {/* Direct UPI */}
+              <label
+                className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer ${
+                  paymentMethod === 'upi'
+                    ? 'border-slate-900 bg-slate-50'
+                    : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -339,75 +498,43 @@ export const CheckoutPage: React.FC = () => {
                     value="upi"
                     checked={paymentMethod === 'upi'}
                     onChange={() => setPaymentMethod('upi')}
-                    className="accent-[var(--neu-accent)]"
+                    className="accent-slate-900"
                   />
                   <div>
-                    <span className="text-sm font-extrabold text-[var(--neu-text-primary)] block">
-                      UPI Instant Payment (QR / VPA)
-                    </span>
-                    <span className="text-xs text-[var(--neu-text-secondary)] font-medium">
-                      Google Pay, PhonePe, Paytm, BHIM
-                    </span>
+                    <span className="text-sm font-bold text-slate-900 block">Direct UPI Transfer</span>
+                    <span className="text-xs text-slate-500">GPay, PhonePe, Paytm, BHIM</span>
                   </div>
                 </div>
-                <QrCode className="w-5 h-5 text-[var(--neu-accent)]" />
+                <QrCode className="w-5 h-5 text-slate-700 shrink-0" />
               </label>
 
               {paymentMethod === 'upi' && (
-                <div className="p-4 rounded-2xl neu-inset space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[var(--neu-text-secondary)] font-medium">Official UPI VPA:</span>
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">UPI ID:</span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[var(--neu-text-primary)] font-bold">{settings.upiId}</span>
+                      <span className="font-mono font-bold text-slate-900">{settings.upiId}</span>
                       <button
                         type="button"
                         onClick={copyUpiId}
-                        className="px-2.5 py-1 rounded-xl neu-button text-[var(--neu-accent)] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
-                        <span>{upiCopied ? 'Copied!' : 'Copy'}</span>
+                        <span>{upiCopied ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
                   </div>
-                  <p className="text-[11px] text-[var(--neu-text-secondary)] font-medium">
-                    Scan QR or transfer directly to the official merchant VPA. Payment is tracked and verified.
-                  </p>
                 </div>
               )}
 
+              {/* COD */}
               <label
-                className={`p-4 rounded-2xl flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === 'gateway' ? 'neu-inset' : 'neu-button'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="gateway"
-                    checked={paymentMethod === 'gateway'}
-                    onChange={() => setPaymentMethod('gateway')}
-                    className="accent-[var(--neu-accent)]"
-                  />
-                  <div>
-                    <span className="text-sm font-extrabold text-[var(--neu-text-primary)] block">
-                      Credit / Debit Card / NetBanking
-                    </span>
-                    <span className="text-xs text-[var(--neu-text-secondary)] font-medium">
-                      Prepared for Razorpay / Stripe Gateway Integration
-                    </span>
-                  </div>
-                </div>
-                <CreditCard className="w-5 h-5 text-[var(--neu-accent)]" />
-              </label>
-
-              <label
-                className={`p-4 rounded-2xl flex items-center justify-between transition-all ${
+                className={`p-4 rounded-xl border flex items-center justify-between ${
                   !settings.codEnabled
-                    ? 'opacity-40 cursor-not-allowed neu-inset'
+                    ? 'opacity-40 cursor-not-allowed border-slate-200'
                     : paymentMethod === 'cod'
-                    ? 'neu-inset cursor-pointer'
-                    : 'neu-button cursor-pointer'
+                    ? 'border-slate-900 bg-slate-50 cursor-pointer'
+                    : 'border-slate-200 hover:border-slate-300 cursor-pointer'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -418,101 +545,110 @@ export const CheckoutPage: React.FC = () => {
                     disabled={!settings.codEnabled}
                     checked={paymentMethod === 'cod'}
                     onChange={() => setPaymentMethod('cod')}
-                    className="accent-[var(--neu-accent)]"
+                    className="accent-slate-900"
                   />
                   <div>
-                    <span className="text-sm font-extrabold text-[var(--neu-text-primary)] block">
+                    <span className="text-sm font-bold text-slate-900 block">
                       Cash on Delivery (COD)
                     </span>
-                    <span className="text-xs text-[var(--neu-text-secondary)] font-medium">
-                      {settings.codEnabled ? 'Pay via cash or UPI upon courier arrival' : 'COD is currently disabled by Admin'}
+                    <span className="text-xs text-slate-500">
+                      {settings.codEnabled
+                        ? 'Pay in cash or UPI upon delivery'
+                        : 'Currently disabled by Admin'}
                     </span>
                   </div>
                 </div>
-                <Truck className="w-5 h-5 text-[var(--neu-accent)]" />
+                <Truck className="w-5 h-5 text-slate-700 shrink-0" />
               </label>
             </div>
-          </div>
 
+            {paymentError && (
+              <p className="text-xs text-red-600 font-semibold pt-2">{paymentError}</p>
+            )}
+          </div>
         </div>
 
         {/* Right Column: Order Summary */}
-        <div className="lg:col-span-5 space-y-6 text-left">
-          <div className="p-6 sm:p-8 rounded-[36px] neu-card space-y-6 sticky top-28">
-            <h2 className="text-lg font-extrabold text-[var(--neu-text-primary)] border-b border-[var(--neu-shadow-dark)]/40 pb-4">
+        <div className="lg:col-span-5 text-left">
+          <div className="p-5 sm:p-7 rounded-2xl border border-slate-200 bg-slate-50 space-y-5 sticky top-24">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 border-b border-slate-200 pb-3">
               Order Summary ({cart.length} {cart.length === 1 ? 'item' : 'items'})
             </h2>
 
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-60 overflow-y-auto">
               {cart.map((item) => (
                 <div key={item.product.id} className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-[20px] neu-inset p-1.5 flex-shrink-0 flex items-center justify-center overflow-hidden">
-                    <img src={item.product.images[0]} alt="" className="w-full h-full object-contain rounded-xl" />
+                  <div className="w-14 h-14 rounded-lg bg-white border border-slate-200 p-1.5 shrink-0 flex items-center justify-center">
+                    <img
+                      src={item.product.images[0]}
+                      alt=""
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-xs font-bold text-[var(--neu-text-primary)] truncate">{item.product.name}</h4>
-                    <span className="text-[11px] text-[var(--neu-text-secondary)] font-medium">Qty: {item.quantity}</span>
+                    <h4 className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                      {item.product.name}
+                    </h4>
+                    <span className="text-xs text-slate-500">Qty: {item.quantity}</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-[var(--neu-accent)]">
+                  <span className="text-xs sm:text-sm font-bold text-slate-900">
                     ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2.5 text-xs pt-4 border-t border-[var(--neu-shadow-dark)]/40">
-              <div className="flex justify-between text-[var(--neu-text-secondary)] font-medium">
-                <span>Items Subtotal</span>
-                <span className="font-mono text-[var(--neu-text-primary)] font-bold">₹{cartSubtotal.toLocaleString('en-IN')}</span>
+            <div className="space-y-2 text-xs sm:text-sm pt-4 border-t border-slate-200">
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span className="font-semibold text-slate-900">
+                  ₹{cartSubtotal.toLocaleString('en-IN')}
+                </span>
               </div>
-              <div className="flex justify-between text-[var(--neu-text-secondary)] font-medium">
-                <span>Insured Express Shipping</span>
-                <span className="font-mono text-[var(--neu-accent)] font-bold">
+              <div className="flex justify-between text-slate-600">
+                <span>Shipping</span>
+                <span className="font-semibold text-emerald-600">
                   {shipping === 0 ? 'FREE' : `₹${shipping.toLocaleString('en-IN')}`}
                 </span>
               </div>
-              <div className="pt-3 border-t border-[var(--neu-shadow-dark)]/40 flex justify-between text-base font-extrabold text-[var(--neu-text-primary)]">
-                <span>Final Payable</span>
-                <span className="font-mono text-xl text-[var(--neu-accent)]">₹{total.toLocaleString('en-IN')}</span>
+              <div className="pt-3 border-t border-slate-200 flex justify-between text-base font-extrabold text-slate-900">
+                <span>Total Payable</span>
+                <span>₹{total.toLocaleString('en-IN')}</span>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-4 rounded-2xl neu-accent-btn font-extrabold text-xs tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50"
+              className="w-full min-h-[48px] py-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
-                <span>Registering Order...</span>
+                <span>Processing...</span>
               ) : (
                 <>
-                  <span>CONFIRM & PLACE ORDER</span>
+                  <span>
+                    {paymentMethod === 'razorpay' ? 'Pay & Confirm Order' : 'Confirm Order'}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
 
-            <div className="text-center pt-2">
-              <span className="text-[11px] text-[var(--neu-text-secondary)] block mb-2 font-medium">
-                Prefer to order via WhatsApp?
-              </span>
-              <button
-                type="button"
-                onClick={handleWhatsAppEnquiry}
-                className="w-full py-3.5 rounded-2xl neu-button text-emerald-600 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Place Order via WhatsApp Concierge</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleWhatsAppEnquiry}
+              className="w-full min-h-[44px] py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-emerald-700 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Order via WhatsApp</span>
+            </button>
 
-            <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--neu-text-secondary)] pt-2 font-medium">
-              <ShieldCheck className="w-4 h-4 text-[var(--neu-accent)]" />
-              <span>Official TRENDOOOX Encrypted Checkout • Enjoy The Trend</span>
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-500 pt-1">
+              <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>Secured by Razorpay • {brandName}</span>
             </div>
           </div>
         </div>
-
       </form>
     </div>
   );
