@@ -58,11 +58,11 @@ interface ShopContextType {
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'findo_products_v1',
-  CART: 'findo_cart_v1',
-  ORDERS: 'findo_orders_v1',
-  SETTINGS: 'findo_settings_v1',
-  ADMIN_AUTH: 'findo_admin_auth_v1',
+  PRODUCTS: 'findo_products_v2',
+  CART: 'findo_cart_v2',
+  ORDERS: 'findo_orders_v2',
+  SETTINGS: 'findo_settings_v2',
+  ADMIN_AUTH: 'findo_admin_auth_v2',
 };
 
 export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) => {

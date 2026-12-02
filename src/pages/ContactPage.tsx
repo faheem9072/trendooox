@@ -29,10 +29,10 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="min-h-screen py-14 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto text-left bg-white">
       <div className="max-w-2xl mb-12">
-        <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#16A34A]">
           Customer Support
         </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1 mb-3">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0F1619] mt-1 mb-3">
           Contact {brandName}
         </h1>
         <p className="text-sm sm:text-base text-slate-600">

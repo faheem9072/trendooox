@@ -22,40 +22,35 @@ export const Navbar: React.FC = () => {
     { name: 'Contact', path: '/contact' },
   ];
 
-  const brandName = settings.brandName || 'FINDO';
+  const brandName = settings.brandName || 'Findo';
 
   return (
     <header className="sticky top-0 left-0 right-0 z-40 bg-white border-b border-slate-200">
       {settings.showAnnouncement && settings.announcementText && (
-        <div className="bg-slate-900 text-white text-center text-[11px] sm:text-xs font-medium py-2 px-4">
-          {settings.announcementText}
+        <div className="bg-[#0F1619] text-white text-center text-[11px] sm:text-xs font-medium py-2 px-4">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#65D000] mr-2 align-middle" />
+          <span>{settings.announcementText}</span>
         </div>
       )}
 
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Clean Brand Wordmark */}
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Official Findo Logo */}
         <button
           onClick={() => {
             navigate('/');
             setMobileMenuOpen(false);
           }}
-          className="flex items-center gap-2.5 text-left cursor-pointer focus:outline-none"
+          className="flex items-center gap-2 text-left cursor-pointer focus:outline-none shrink-0"
           aria-label={brandName}
         >
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-base tracking-tight">
-            {brandName.charAt(0).toUpperCase()}
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="font-extrabold text-lg tracking-tight text-slate-900 uppercase">
-              {brandName}
-            </span>
-            <span className="text-[10px] text-slate-500 font-medium hidden sm:block">
-              {settings.domainName || 'findo.in'}
-            </span>
-          </div>
+          <img
+            src="/logos/findo_logo.png"
+            alt={brandName}
+            className="h-8 sm:h-9 w-auto object-contain"
+          />
         </button>
 
-        {/* Desktop Links */}
+        {/* Desktop Navigation Links */}
         <div className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => {
             const active =
@@ -65,10 +60,10 @@ export const Navbar: React.FC = () => {
               <button
                 key={link.name}
                 onClick={() => navigate(link.path)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-[#F3FAF0] text-[#15803D] border border-[#65D000]/40'
+                    : 'text-slate-600 hover:text-[#0F1619] hover:bg-slate-50'
                 }`}
               >
                 {link.name}
@@ -81,7 +76,7 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSearchOpen(true)}
-            className="w-9 h-9 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center justify-center cursor-pointer"
             aria-label="Search products"
             title="Search"
           >
@@ -90,10 +85,10 @@ export const Navbar: React.FC = () => {
 
           <button
             onClick={() => setCartOpen(true)}
-            className="px-3.5 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer"
+            className="px-3.5 h-9 rounded-lg bg-[#0F1619] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer"
             aria-label="Open Cart"
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="w-4 h-4 text-[#65D000]" />
             <span>Cart ({cartCount})</span>
           </button>
 
@@ -101,8 +96,8 @@ export const Navbar: React.FC = () => {
             onClick={() => navigate('/admin')}
             className={`w-9 h-9 rounded-lg border flex items-center justify-center cursor-pointer ${
               currentPath === '/admin' || isAdmin
-                ? 'border-blue-600 bg-blue-50 text-blue-600'
-                : 'border-slate-200 hover:bg-slate-100 text-slate-600'
+                ? 'border-[#16A34A] bg-[#F3FAF0] text-[#16A34A]'
+                : 'border-slate-200 hover:bg-slate-50 text-slate-600'
             }`}
             title="Admin Panel"
             aria-label="Admin Panel"
@@ -130,10 +125,10 @@ export const Navbar: React.FC = () => {
                 navigate(link.path);
                 setMobileMenuOpen(false);
               }}
-              className={`w-full py-2.5 px-3 rounded-lg text-sm font-medium text-left cursor-pointer ${
+              className={`w-full py-2.5 px-3 rounded-lg text-sm font-semibold text-left cursor-pointer ${
                 currentPath === link.path
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-700 hover:bg-slate-100'
+                  ? 'bg-[#0F1619] text-white'
+                  : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
               {link.name}

@@ -295,7 +295,7 @@ export const CheckoutPage: React.FC = () => {
   return (
     <div className="min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-white">
       <div className="mb-8 text-left">
-        <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#16A34A]">
           {brandName} Checkout
         </span>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">
@@ -473,11 +473,11 @@ export const CheckoutPage: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <CreditCard className="w-5 h-5 text-blue-600 shrink-0" />
+                <CreditCard className="w-5 h-5 text-[#16A34A] shrink-0" />
               </label>
 
               {paymentMethod === 'razorpay' && settings.razorpayPaymentLink && !settings.razorpayKeyId && (
-                <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center justify-between gap-2">
+                <div className="p-3 rounded-lg bg-[#F3FAF0] border border-[#65D000]/40 text-xs text-[#15803D] flex items-center justify-between gap-2">
                   <span>Clicking Confirm Order will open your Razorpay Payment Link.</span>
                   <ExternalLink className="w-4 h-4 shrink-0" />
                 </div>
@@ -644,7 +644,7 @@ export const CheckoutPage: React.FC = () => {
             </button>
 
             <div className="flex items-center justify-center gap-2 text-xs text-slate-500 pt-1">
-              <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#16A34A] shrink-0" />
               <span>Secured by Razorpay • {brandName}</span>
             </div>
           </div>
