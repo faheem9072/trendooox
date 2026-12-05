@@ -42,6 +42,17 @@ export interface CustomerDetails {
 export type PaymentMethod = 'razorpay' | 'upi' | 'cod' | 'whatsapp';
 export type PaymentStatus = 'paid' | 'pending' | 'refunded';
 export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+export type WarrantyStatus = 'none' | 'pending_payment' | 'active';
+
+export interface WarrantyInfo {
+  selected: boolean;
+  fee: number;
+  label: string;
+  status: WarrantyStatus;
+  activatedAt?: string;
+  unboxingDate?: string;
+  expiryDate?: string;
+}
 
 export interface OrderItem {
   productId: string;
@@ -59,6 +70,8 @@ export interface Order {
   subtotal: number;
   shippingCharge: number;
   codCharge?: number;
+  warrantyCharge?: number;
+  warranty?: WarrantyInfo;
   total: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;

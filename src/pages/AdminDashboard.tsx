@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useShop } from '../context/ShopContext';
 import type { Product, OrderStatus, PaymentStatus, CustomerInquiry } from '../types';
+import { formatWarrantyDate } from '../utils/warranty';
 import {
   SUPABASE_SCHEMA_SQL,
   testSupabaseConnection,
@@ -78,6 +79,7 @@ export const AdminDashboard: React.FC = () => {
     orders,
     updateOrderStatus,
     updatePaymentStatus,
+    recordOrderUnboxingDate,
     cancelOrder,
     deleteOrder,
     clearAllOrders,
@@ -1144,7 +1146,7 @@ export const AdminDashboard: React.FC = () => {
                       ))}
                     </div>
 
-                    <div className="text-xs text-slate-600 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                    <div className="text-xs text-slate-600 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
                       <p className="font-semibold text-[#0F1619]">
                         {ord.customer.houseBuilding}, {ord.customer.streetLocality}
                       </p>
@@ -1153,6 +1155,56 @@ export const AdminDashboard: React.FC = () => {
                       </p>
                       <p>Email: {ord.customer.email}</p>
                       {ord.codCharge ? <p>COD Charge: ₹{ord.codCharge}</p> : null}
+                      {ord.warranty?.selected ? (
+                        <div className="mt-2 p-2.5 rounded-md bg-white border border-slate-200 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-[#0F1619]">
+                              Warranty: 1-Year (₹{ord.warranty.fee})
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                ord.paymentStatus === 'paid' && ord.warranty.status === 'active'
+                                  ? 'bg-[#F3FAF0] text-[#15803D]'
+                                  : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              {ord.paymentStatus === 'paid' && ord.warranty.status === 'active'
+                                ? 'Active'
+                                : 'Pending Payment'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span>
+                              Unboxing:{' '}
+                              <strong>{formatWarrantyDate(ord.warranty.unboxingDate)}</strong>
+                            </span>
+                            <span className="text-[#15803D]">
+                              Expiry:{' '}
+                              <strong>
+                                {ord.paymentStatus === 'paid' && ord.warranty.expiryDate
+                                  ? formatWarrantyDate(ord.warranty.expiryDate)
+                                  : 'Pending'}
+                              </strong>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 pt-1">
+                            <span className="text-[11px] text-slate-500">Set Unboxing Date:</span>
+                            <input
+                              type="date"
+                              value={ord.warranty.unboxingDate || ''}
+                              onChange={(e) => {
+                                recordOrderUnboxingDate(ord.id, e.target.value);
+                                showNotification(`Unboxing date updated for ${ord.id}.`);
+                              }}
+                              className="px-2 py-1 rounded border border-slate-300 bg-white text-[11px] text-[#0F1619]"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-slate-500">
+                          Warranty: <strong className="text-slate-700">No Warranty</strong>
+                        </p>
+                      )}
                       <div className="pt-2 mt-2 border-t border-slate-200 flex justify-between font-bold text-[#0F1619]">
                         <span>Total:</span>
                         <span>₹{ord.total.toLocaleString('en-IN')}</span>

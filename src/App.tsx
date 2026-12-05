@@ -15,6 +15,7 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { PolicyPage } from './pages/PolicyPage';
+import { OrderHistoryPage } from './pages/OrderHistoryPage';
 
 const SITE_ORIGIN = 'https://getfindo.in';
 
@@ -64,6 +65,16 @@ const ROUTE_SEO: Record<string, { title: string; description: string; robots?: s
   '/shipping-policy': {
     title: 'Shipping Policy — Findo',
     description: 'Findo pan-India shipping and delivery policy.',
+  },
+  '/warranty-policy': {
+    title: 'Warranty & Damage Claim Policy — Findo',
+    description:
+      'Findo 1-Year Warranty activation from unboxing date, 2-hour damaged product reporting policy, and warranty exclusions.',
+  },
+  '/orders': {
+    title: 'My Orders & Warranty — Findo',
+    description: 'Track Findo order history, warranty activation, and expiry dates.',
+    robots: 'noindex, nofollow',
   },
 };
 
@@ -159,6 +170,12 @@ const AppContent: React.FC = () => {
     }
     if (cleanPath === '/shipping-policy') {
       return <PolicyPage type="shipping" />;
+    }
+    if (cleanPath === '/warranty-policy') {
+      return <PolicyPage type="warranty" />;
+    }
+    if (cleanPath === '/orders') {
+      return <OrderHistoryPage />;
     }
 
     return <HomePage />;

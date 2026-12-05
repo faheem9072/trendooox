@@ -9,8 +9,10 @@ import type {
   PaymentStatus,
   CustomerDetails,
   PaymentMethod,
+  WarrantyInfo,
 } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS } from '../data/initialData';
+import { WARRANTY_FEE, calculateWarrantyExpiry } from '../utils/warranty';
 import {
   fetchTableFromSupabase,
   syncStateToSupabase,
@@ -40,9 +42,12 @@ interface ShopContextType {
     paymentMethod: PaymentMethod;
     transactionId?: string;
     paymentStatus?: PaymentStatus;
+    warrantySelected?: boolean;
+    unboxingDate?: string;
   }) => Order;
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
   updatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
+  recordOrderUnboxingDate: (orderId: string, unboxingDate: string) => void;
   cancelOrder: (orderId: string) => void;
   deleteOrder: (orderId: string) => void;
   clearAllOrders: () => void;
@@ -143,6 +148,13 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         subtotal: 3599,
         shippingCharge: 0,
         codCharge: 0,
+        warrantyCharge: 0,
+        warranty: {
+          selected: false,
+          fee: 0,
+          label: 'No Warranty',
+          status: 'none',
+        },
         total: 3599,
         paymentMethod: 'razorpay',
         paymentStatus: 'paid',
@@ -351,6 +363,8 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     paymentMethod: PaymentMethod;
     transactionId?: string;
     paymentStatus?: PaymentStatus;
+    warrantySelected?: boolean;
+    unboxingDate?: string;
   }): Order => {
     const orderId = `FINDO-${Math.floor(10000 + Math.random() * 90000)}`;
     const items = cart.map((item) => ({
@@ -364,7 +378,33 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const subtotal = cartSubtotal;
     const shippingCharge = settings.deliveryCharge;
     const codCharge = data.paymentMethod === 'cod' ? (settings.codCharge ?? 69) : 0;
-    const total = subtotal + shippingCharge + codCharge;
+    const warrantySelected = Boolean(data.warrantySelected);
+    const warrantyCharge = warrantySelected ? WARRANTY_FEE : 0;
+    const resolvedPaymentStatus = data.paymentStatus ?? 'pending';
+    const isPaid = resolvedPaymentStatus === 'paid';
+    const cleanUnboxingDate = data.unboxingDate?.trim() || undefined;
+
+    const warranty: WarrantyInfo = warrantySelected
+      ? {
+          selected: true,
+          fee: WARRANTY_FEE,
+          label: `1-Year Warranty (+₹${WARRANTY_FEE})`,
+          status: isPaid ? 'active' : 'pending_payment',
+          activatedAt: isPaid ? new Date().toISOString() : undefined,
+          unboxingDate: cleanUnboxingDate,
+          expiryDate:
+            isPaid && cleanUnboxingDate
+              ? calculateWarrantyExpiry(cleanUnboxingDate)
+              : undefined,
+        }
+      : {
+          selected: false,
+          fee: 0,
+          label: 'No Warranty',
+          status: 'none',
+        };
+
+    const total = subtotal + shippingCharge + codCharge + warrantyCharge;
 
     const newOrder: Order = {
       id: orderId,
@@ -374,10 +414,12 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       subtotal,
       shippingCharge,
       codCharge,
+      warrantyCharge,
+      warranty,
       total,
       paymentMethod: data.paymentMethod,
-      paymentStatus: data.paymentStatus ?? 'pending',
-      orderStatus: data.paymentStatus === 'paid' ? 'confirmed' : 'pending',
+      paymentStatus: resolvedPaymentStatus,
+      orderStatus: isPaid ? 'confirmed' : 'pending',
       transactionId:
         data.transactionId ||
         (data.paymentMethod === 'cod'
@@ -414,7 +456,52 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const updatePaymentStatus = (orderId: string, status: PaymentStatus) => {
     setOrders((prev) => {
-      const next = prev.map((o) => (o.id === orderId ? { ...o, paymentStatus: status } : o));
+      const next = prev.map((o) => {
+        if (o.id !== orderId) return o;
+        let updatedWarranty = o.warranty;
+        if (o.warranty?.selected) {
+          if (status === 'paid') {
+            updatedWarranty = {
+              ...o.warranty,
+              status: 'active',
+              activatedAt: o.warranty.activatedAt || new Date().toISOString(),
+              expiryDate: o.warranty.unboxingDate
+                ? calculateWarrantyExpiry(o.warranty.unboxingDate)
+                : o.warranty.expiryDate,
+            };
+          } else {
+            updatedWarranty = {
+              ...o.warranty,
+              status: 'pending_payment',
+              expiryDate: undefined,
+            };
+          }
+        }
+        return { ...o, paymentStatus: status, warranty: updatedWarranty };
+      });
+      const updated = next.find((o) => o.id === orderId);
+      const cfg = getSupabaseCfg();
+      if (cfg && updated) syncStateToSupabase(cfg, 'findo_orders', [{ id: updated.id, data: updated }]);
+      return next;
+    });
+  };
+
+  const recordOrderUnboxingDate = (orderId: string, unboxingDate: string) => {
+    const cleanDate = unboxingDate.trim();
+    setOrders((prev) => {
+      const next = prev.map((o) => {
+        if (o.id !== orderId || !o.warranty?.selected) return o;
+        const isPaid = o.paymentStatus === 'paid';
+        return {
+          ...o,
+          warranty: {
+            ...o.warranty,
+            unboxingDate: cleanDate || undefined,
+            expiryDate:
+              isPaid && cleanDate ? calculateWarrantyExpiry(cleanDate) : undefined,
+          },
+        };
+      });
       const updated = next.find((o) => o.id === orderId);
       const cfg = getSupabaseCfg();
       if (cfg && updated) syncStateToSupabase(cfg, 'findo_orders', [{ id: updated.id, data: updated }]);
@@ -523,6 +610,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         createOrder,
         updateOrderStatus,
         updatePaymentStatus,
+        recordOrderUnboxingDate,
         cancelOrder,
         deleteOrder,
         clearAllOrders,

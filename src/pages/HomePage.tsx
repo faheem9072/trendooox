@@ -475,8 +475,8 @@ export const HomePage: React.FC = () => {
                 a: 'Yes. The compact 35 cm – 2 Blade edition is stocked and sold exclusively in India by Findo (₹3,599/- including shipping).',
               },
               {
-                q: 'What is included with warranty, shipping, and GST?',
-                a: 'All listed product prices include pan-India shipping. 1-Year official warranty is optional at ₹950/- additional, and GST is additional if required.',
+                q: 'What is included with warranty, damage claims, shipping, and GST?',
+                a: 'All prices include shipping (GST is additional if required). Optional 1-Year Warranty (₹950/- additional at checkout) activates only after successful payment and is valid 12 months from unboxing date. Physical/body, water, short-circuit, accidental, or unauthorized repair damage is excluded. Damaged deliveries must be reported within 2 hours of delivery with photos & unboxing video.',
               },
               {
                 q: 'What is the difference between 35 cm, 42 cm, and 45 cm 4-Blade?',

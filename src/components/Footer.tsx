@@ -104,10 +104,26 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  onClick={() => navigate('/warranty-policy')}
+                  className="hover:text-[#65D000] cursor-pointer text-left"
+                >
+                  Warranty &amp; Damage Policy
+                </button>
+              </li>
+              <li>
+                <button
                   onClick={() => navigate('/shipping-policy')}
                   className="hover:text-[#65D000] cursor-pointer text-left"
                 >
                   Shipping Policy
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigate('/orders')}
+                  className="hover:text-[#65D000] cursor-pointer text-left"
+                >
+                  My Orders &amp; Warranty
                 </button>
               </li>
             </ul>

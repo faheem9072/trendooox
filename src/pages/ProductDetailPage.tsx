@@ -209,9 +209,13 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-semibold text-[#15803D] block mt-1">
-                NB: 1 year warranty will be ₹950/- additional
-              </span>
+              <button
+                type="button"
+                onClick={() => navigate('/warranty-policy')}
+                className="text-[11px] font-semibold text-[#15803D] hover:underline block mt-1 cursor-pointer text-left"
+              >
+                NB: 1 year warranty will be ₹950/- additional (starts from unboxing date • 2-hr damage claim policy) &rarr;
+              </button>
             </div>
 
             <div>

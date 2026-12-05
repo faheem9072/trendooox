@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../context/ShopContext';
 import type { CustomerDetails, PaymentMethod, Order } from '../types';
+import {
+  WARRANTY_FEE,
+  WARRANTY_POLICY_DETAILS,
+  calculateWarrantyExpiry,
+  formatWarrantyDate,
+} from '../utils/warranty';
 import QRCode from 'qrcode';
 import {
   ShieldCheck,
@@ -40,7 +46,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
 };
 
 export const CheckoutPage: React.FC = () => {
-  const { cart, cartSubtotal, settings, createOrder, navigate } = useShop();
+  const { cart, cartSubtotal, settings, createOrder, recordOrderUnboxingDate, navigate } = useShop();
 
   const [customer, setCustomer] = useState<CustomerDetails>({
     fullName: '',
@@ -54,6 +60,10 @@ export const CheckoutPage: React.FC = () => {
   });
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  const [warrantySelected, setWarrantySelected] = useState(false);
+  const [unboxingDate, setUnboxingDate] = useState('');
+  const [receiptUnboxingDate, setReceiptUnboxingDate] = useState('');
+  const [receiptDateSaved, setReceiptDateSaved] = useState(false);
   const [upiTransactionRef, setUpiTransactionRef] = useState('');
   const [generatedQrUrl, setGeneratedQrUrl] = useState('');
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
@@ -66,7 +76,8 @@ export const CheckoutPage: React.FC = () => {
   const brandName = settings.brandName || 'Findo';
   const shipping = settings.deliveryCharge;
   const codFee = paymentMethod === 'cod' ? (settings.codCharge ?? 69) : 0;
-  const total = cartSubtotal + shipping + codFee;
+  const warrantyFee = warrantySelected ? WARRANTY_FEE : 0;
+  const total = cartSubtotal + shipping + codFee + warrantyFee;
 
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(
     brandName
@@ -146,6 +157,8 @@ export const CheckoutPage: React.FC = () => {
               paymentMethod: 'razorpay',
               paymentStatus: 'paid',
               transactionId: response.razorpay_payment_id || `RZP-${Date.now()}`,
+              warrantySelected,
+              unboxingDate: warrantySelected ? unboxingDate : undefined,
             });
             setCompletedOrder(order);
             setIsSubmitting(false);
@@ -170,6 +183,8 @@ export const CheckoutPage: React.FC = () => {
           paymentMethod: 'razorpay',
           paymentStatus: 'pending',
           transactionId: `RZPLINK-${Date.now().toString(36).toUpperCase()}`,
+          warrantySelected,
+          unboxingDate: warrantySelected ? unboxingDate : undefined,
         });
         setPendingPaymentLink(paymentLink);
         setCompletedOrder(order);
@@ -193,6 +208,8 @@ export const CheckoutPage: React.FC = () => {
         paymentMethod: 'upi',
         paymentStatus: 'pending',
         transactionId: `UPI-${upiTransactionRef.trim()}`,
+        warrantySelected,
+        unboxingDate: warrantySelected ? unboxingDate : undefined,
       });
       setCompletedOrder(order);
       setIsSubmitting(false);
@@ -204,6 +221,8 @@ export const CheckoutPage: React.FC = () => {
       customer,
       paymentMethod: 'cod',
       paymentStatus: 'pending',
+      warrantySelected,
+      unboxingDate: warrantySelected ? unboxingDate : undefined,
     });
     setCompletedOrder(order);
     setIsSubmitting(false);
@@ -231,6 +250,7 @@ export const CheckoutPage: React.FC = () => {
       `Phone: ${customer.mobileNumber || 'Not provided'}\n` +
       `Address: ${customer.houseBuilding}, ${customer.streetLocality}, ${customer.city}, ${customer.state} - ${customer.pinCode}\n\n` +
       `Items:\n${itemsList}\n\n` +
+      `Warranty: ${warrantySelected ? `1-Year Warranty (+Rs.${WARRANTY_FEE})` : 'No Warranty'}\n` +
       `Payment Method: ${paymentMethod.toUpperCase()}${codFee > 0 ? ` (+Rs.${codFee} COD Fee)` : ''}\n` +
       `Total: Rs.${total.toLocaleString('en-IN')}`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -316,6 +336,44 @@ export const CheckoutPage: React.FC = () => {
                 </span>
               </div>
             ) : null}
+            <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+              <span className="text-slate-500">Warranty Coverage</span>
+              <span
+                className={`font-semibold ${
+                  completedOrder.warranty?.selected ? 'text-[#15803D]' : 'text-slate-600'
+                }`}
+              >
+                {completedOrder.warranty?.selected
+                  ? `1-Year Warranty (₹${completedOrder.warranty.fee}) — ${
+                      completedOrder.warranty.status === 'active'
+                        ? 'Active'
+                        : 'Activates After Payment'
+                    }`
+                  : 'No Warranty'}
+              </span>
+            </div>
+            {completedOrder.warranty?.selected && (
+              <>
+                <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+                  <span className="text-slate-500">Declared Unboxing Date</span>
+                  <span className="text-[#0F1619] font-semibold">
+                    {formatWarrantyDate(
+                      receiptUnboxingDate || completedOrder.warranty.unboxingDate
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
+                  <span className="text-slate-500">Warranty Expiry Date (12 Months)</span>
+                  <span className="text-[#15803D] font-bold">
+                    {completedOrder.warranty.status === 'active'
+                      ? completedOrder.warranty.expiryDate
+                        ? formatWarrantyDate(completedOrder.warranty.expiryDate)
+                        : 'Pending Unboxing Date'
+                      : 'Activates once payment succeeds'}
+                  </span>
+                </div>
+              </>
+            )}
             {completedOrder.transactionId && (
               <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
                 <span className="text-slate-500">Reference / UTR ID</span>
@@ -329,6 +387,57 @@ export const CheckoutPage: React.FC = () => {
               </span>
             </div>
           </div>
+
+          {completedOrder.warranty?.selected &&
+            completedOrder.warranty.status === 'active' && (
+              <div className="p-4 rounded-xl bg-[#F3FAF0] border border-[#65D000]/40 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div>
+                  <span className="font-bold text-[#0F1619] block">
+                    Record Your Unboxing Date (Starts 12-Month Warranty)
+                  </span>
+                  <span className="text-slate-600">
+                    When you first unbox the product, save your unboxing date below or anytime in Order History.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    type="date"
+                    value={receiptUnboxingDate || completedOrder.warranty.unboxingDate || ''}
+                    onChange={(e) => setReceiptUnboxingDate(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-[#0F1619]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = (
+                        receiptUnboxingDate ||
+                        completedOrder.warranty?.unboxingDate ||
+                        ''
+                      ).trim();
+                      if (!d) return;
+                      recordOrderUnboxingDate(completedOrder.id, d);
+                      setCompletedOrder((prev) =>
+                        prev && prev.warranty
+                          ? {
+                              ...prev,
+                              warranty: {
+                                ...prev.warranty,
+                                unboxingDate: d,
+                                expiryDate: calculateWarrantyExpiry(d),
+                              },
+                            }
+                          : prev
+                      );
+                      setReceiptDateSaved(true);
+                      setTimeout(() => setReceiptDateSaved(false), 2500);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#0F1619] text-white font-semibold text-xs cursor-pointer"
+                  >
+                    {receiptDateSaved ? 'Saved!' : 'Save Date'}
+                  </button>
+                </div>
+              </div>
+            )}
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1 mb-6">
             <span className="font-bold text-[#0F1619] block mb-1">Delivery Address:</span>
@@ -351,6 +460,13 @@ export const CheckoutPage: React.FC = () => {
             >
               <Printer className="w-4 h-4" />
               <span>Print Receipt</span>
+            </button>
+            <button
+              onClick={() => navigate('/orders')}
+              className="px-5 py-3 rounded-lg border border-[#16A34A] text-[#15803D] bg-[#F3FAF0] text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer hover:bg-[#e7f6de]"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Order History &amp; Warranty</span>
             </button>
             <button
               onClick={() => navigate('/')}
@@ -525,11 +641,96 @@ export const CheckoutPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Optional 1-Year Warranty & Damage Policy */}
+          <div className="p-5 sm:p-7 rounded-2xl border border-slate-200 bg-white space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-base sm:text-lg font-bold text-[#0F1619]">
+                2. Warranty Option &amp; Damage Policy
+              </h2>
+              <span className="text-xs font-semibold text-[#15803D]">Optional +₹{WARRANTY_FEE}</span>
+            </div>
+
+            <label
+              className={`p-4 rounded-xl border-2 flex items-start justify-between gap-3 cursor-pointer ${
+                warrantySelected
+                  ? 'border-[#65D000] bg-[#F3FAF0]/70'
+                  : 'border-slate-200 hover:border-slate-300 bg-slate-50/50'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={warrantySelected}
+                  onChange={(e) => setWarrantySelected(e.target.checked)}
+                  className="mt-1 w-4 h-4 accent-[#16A34A] cursor-pointer"
+                />
+                <div className="space-y-1">
+                  <span className="text-sm font-bold text-[#0F1619] block">
+                    Add 1-Year Extended Warranty (+ ₹{WARRANTY_FEE}/-)
+                  </span>
+                  <span className="text-xs text-slate-600 block leading-relaxed">
+                    Valid for <strong>12 months from your unboxing date</strong>. Warranty activates only after successful payment. Leave unchecked for <strong>No Warranty</strong>.
+                  </span>
+                </div>
+              </div>
+              <span className="text-sm font-extrabold text-[#0F1619] shrink-0">
+                + ₹{WARRANTY_FEE}
+              </span>
+            </label>
+
+            {warrantySelected && (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <div>
+                  <label className="font-semibold text-[#0F1619] block mb-1">
+                    Declared Unboxing Date (Optional — can also be added after delivery in Order History)
+                  </label>
+                  <input
+                    type="date"
+                    value={unboxingDate}
+                    onChange={(e) => setUnboxingDate(e.target.value)}
+                    className="w-full sm:w-64 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#0F1619]"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Retain purchase invoice &amp; unboxing proof. Expiry is calculated as 12 months from the unboxing date once payment succeeds.
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200 space-y-1 text-slate-600">
+                  <span className="font-bold text-[#0F1619] block">
+                    Warranty Exclusions (Not Covered Even With ₹{WARRANTY_FEE} Warranty):
+                  </span>
+                  <ul className="list-disc pl-4 space-y-0.5">
+                    {WARRANTY_POLICY_DETAILS.exclusions.map((ex, i) => (
+                      <li key={i}>{ex}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+              <span className="font-bold block">
+                Damaged Product Reporting Policy (2-Hour Window):
+              </span>
+              <p className="leading-relaxed">
+                Inspect your item immediately after opening. If broken, damaged, or defective upon unboxing, contact support within{' '}
+                <strong>2 hours of delivery</strong> with clear photographs and a full unboxing video.{' '}
+                <button
+                  type="button"
+                  onClick={() => navigate('/warranty-policy')}
+                  className="underline font-semibold cursor-pointer"
+                >
+                  Read Full Policy
+                </button>
+              </p>
+            </div>
+          </div>
+
           {/* Payment Options */}
           <div className="p-5 sm:p-7 rounded-2xl border border-slate-200 bg-white space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h2 className="text-base sm:text-lg font-bold text-[#0F1619]">
-                2. Payment Method
+                3. Payment Method
               </h2>
               <span className="text-xs font-semibold text-[#16A34A]">Select option below</span>
             </div>
@@ -771,6 +972,16 @@ export const CheckoutPage: React.FC = () => {
                 <span className="font-semibold text-[#16A34A]">
                   {shipping === 0 ? 'FREE' : `₹${shipping.toLocaleString('en-IN')}`}
                 </span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>1-Year Warranty</span>
+                {warrantySelected ? (
+                  <span className="font-semibold text-[#15803D]">
+                    + ₹{WARRANTY_FEE.toLocaleString('en-IN')}
+                  </span>
+                ) : (
+                  <span className="font-medium text-slate-500">No Warranty</span>
+                )}
               </div>
               {codFee > 0 && (
                 <div className="flex justify-between text-slate-700 font-medium">
