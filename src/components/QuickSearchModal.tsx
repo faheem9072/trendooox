@@ -39,7 +39,7 @@ export const QuickSearchModal: React.FC = () => {
           <Search className="w-4 h-4 text-slate-500 mr-2.5 shrink-0" />
           <input
             type="text"
-            placeholder="Search Findo products (e.g. 35 cm, 4-Blade, Spotlight)..."
+            placeholder="Search Findo products (e.g. 35 cm, 42 cm, 45 cm 4-Blade)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus

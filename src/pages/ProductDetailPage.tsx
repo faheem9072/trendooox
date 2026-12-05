@@ -194,12 +194,14 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
 
           <p className="text-sm text-slate-600 mb-6">{product.tagline}</p>
 
-          <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 mb-6 flex items-center justify-between">
+          <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 mb-6 flex items-center justify-between gap-4">
             <div>
-              <span className="text-xs text-slate-500 block">Price (Incl. of all taxes)</span>
+              <span className="text-xs text-slate-500 block">
+                Shipping Included (GST is additional if required)
+              </span>
               <div className="flex items-baseline gap-3 mt-1">
                 <span className="text-3xl font-extrabold text-[#0F1619]">
-                  ₹{product.price.toLocaleString('en-IN')}
+                  ₹{product.price.toLocaleString('en-IN')}/-
                 </span>
                 {product.originalPrice && product.originalPrice > product.price && (
                   <span className="text-base text-slate-400 line-through">
@@ -207,6 +209,9 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
                   </span>
                 )}
               </div>
+              <span className="text-[11px] font-semibold text-[#15803D] block mt-1">
+                NB: 1 year warranty will be ₹950/- additional
+              </span>
             </div>
 
             <div>
@@ -304,11 +309,11 @@ export const ProductDetailPage: React.FC<Props> = ({ productId }) => {
           <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#16A34A] shrink-0" />
-              <span>Free Pan-India Shipping</span>
+              <span>Shipping Included</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#16A34A] shrink-0" />
-              <span>1-Year Warranty</span>
+              <span>1-Yr Warranty: +₹950</span>
             </div>
             <div className="flex items-center gap-2">
               <MessageCircle className="w-4 h-4 text-[#16A34A] shrink-0" />

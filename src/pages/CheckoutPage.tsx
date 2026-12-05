@@ -784,6 +784,9 @@ export const CheckoutPage: React.FC = () => {
                 <span>Total Payable</span>
                 <span>₹{total.toLocaleString('en-IN')}</span>
               </div>
+              <p className="text-[11px] text-slate-500 pt-1 leading-relaxed">
+                Shipping included • 1-Year Warranty: ₹950/- additional (optional) • GST additional if required
+              </p>
             </div>
 
             <button

@@ -195,9 +195,9 @@ export const ContactPage: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, inquiryType: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-[#0F1619] bg-white focus:outline-none focus:border-[#0F1619]"
                     >
-                      <option>35 cm 2-Blade Hologram Fan</option>
-                      <option>42 cm 2-Blade Hologram Fan</option>
-                      <option>4-Blade Pro Hologram Fan</option>
+                      <option>35 cm – 2 Blade Hologram Fan (₹3,599/-)</option>
+                      <option>42 cm – 2 Blade Hologram Fan (₹3,999/-)</option>
+                      <option>45 cm – 4 Blade Hologram Fan (₹9,999/-)</option>
                       <option>35W Spotlight Inquiry</option>
                       <option>Order / Tracking Support</option>
                       <option>Bulk / B2B Inquiry</option>

@@ -26,7 +26,7 @@ export const ProductsPage: React.FC = () => {
           All Products
         </h1>
         <p className="text-sm sm:text-base text-slate-600">
-          Shop India&apos;s exclusive 35 cm 2-Blade Hologram Fan, 42 cm 2-Blade Fan, 4-Blade Pro Fan, and 35W LED Spotlight.
+          Shop India&apos;s exclusive 35 cm – 2 Blade (₹3,599/-), 42 cm – 2 Blade (₹3,999/-), 45 cm – 4 Blade (₹9,999/-), and 35W LED Spotlight.
         </p>
 
         <div className="inline-flex flex-wrap items-center gap-2 mt-6">
@@ -58,7 +58,7 @@ export const ProductsPage: React.FC = () => {
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            4-Blade Pro Fan
+            45 cm – 4 Blade Fan
           </button>
           <button
             onClick={() => setFilter('spotlight')}
@@ -171,6 +171,15 @@ export const ProductsPage: React.FC = () => {
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-8 rounded-xl bg-[#F3FAF0] border border-[#65D000]/40 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+        <span className="font-bold text-[#0F1619]">
+          NB: 1 year warranty will be ₹950/- additional
+        </span>
+        <span className="text-slate-700 font-medium">
+          Above products include shipping (GST is additional if required)
+        </span>
       </div>
     </div>
   );

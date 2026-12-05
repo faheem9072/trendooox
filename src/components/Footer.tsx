@@ -60,7 +60,7 @@ export const Footer: React.FC = () => {
                   onClick={() => navigate('/product/fan')}
                   className="hover:text-[#65D000] cursor-pointer text-left"
                 >
-                  4-Blade Hologram Fan
+                  45 cm – 4 Blade Fan
                 </button>
               </li>
               <li>

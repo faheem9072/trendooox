@@ -78,12 +78,12 @@ interface ShopContextType {
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'findo_products_v5',
-  CART: 'findo_cart_v5',
-  ORDERS: 'findo_orders_v5',
-  INQUIRIES: 'findo_inquiries_v5',
-  SETTINGS: 'findo_settings_v5',
-  ADMIN_AUTH: 'findo_admin_auth_v5',
+  PRODUCTS: 'findo_products_v6',
+  CART: 'findo_cart_v6',
+  ORDERS: 'findo_orders_v6',
+  INQUIRIES: 'findo_inquiries_v6',
+  SETTINGS: 'findo_settings_v6',
+  ADMIN_AUTH: 'findo_admin_auth_v6',
 };
 
 export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -134,16 +134,16 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         items: [
           {
             productId: 'fan-35cm',
-            name: 'Findo 35 cm 2-Blade 3D Hologram LED Fan',
-            price: 6999,
+            name: '35 cm – 2 Blade 3D Hologram Fan',
+            price: 3599,
             quantity: 1,
             image: '/assets/fan_2blade_35cm.png',
           },
         ],
-        subtotal: 6999,
+        subtotal: 3599,
         shippingCharge: 0,
         codCharge: 0,
-        total: 6999,
+        total: 3599,
         paymentMethod: 'razorpay',
         paymentStatus: 'paid',
         orderStatus: 'confirmed',

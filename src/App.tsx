@@ -22,12 +22,12 @@ const ROUTE_SEO: Record<string, { title: string; description: string; robots?: s
   '/': {
     title: 'Findo — 3D Hologram LED Fans & Smart Lighting Store',
     description:
-      'Findo official online store in India. Shop 35 cm & 42 cm 2-Blade and 4-Blade 3D Hologram LED Fans and 35W LED Projection Spotlights with pan-India delivery.',
+      'Findo official online store in India. Shop 35 cm – 2 Blade (₹3,599), 42 cm – 2 Blade (₹3,999), and 45 cm – 4 Blade (₹9,999) 3D Hologram LED Fans with shipping included.',
   },
   '/products': {
     title: 'Products — Findo 3D Hologram LED Fans & Lighting',
     description:
-      'Explore Findo 35 cm 2-Blade, 42 cm 2-Blade, 4-Blade 3D Hologram LED Fans and 35W LED Spotlights for retail displays, cafes, and showrooms.',
+      'Explore Findo 35 cm 2-Blade, 42 cm 2-Blade, 45 cm 4-Blade 3D Hologram LED Fans and 35W LED Spotlights for retail displays, cafes, and showrooms.',
   },
   '/about': {
     title: 'About Findo — 3D Hologram Display Technology in India',

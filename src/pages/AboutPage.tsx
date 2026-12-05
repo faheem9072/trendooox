@@ -16,7 +16,7 @@ export const AboutPage: React.FC = () => {
           Simple, Reliable LED &amp; 3D Display Hardware.
         </h1>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          {brandName} ({settings.domainName || 'getfindo.in'}) supplies commercial-grade 35 cm 2-Blade and 4-Blade 3D hologram LED fans and directional LED spotlights across India. Built for retail stores, cafes, exhibitions, showrooms, and modern interiors.
+          {brandName} ({settings.domainName || 'getfindo.in'}) supplies 35 cm &amp; 42 cm 2-Blade and 45 cm 4-Blade 3D hologram LED fans and directional LED spotlights across India. Built for retail stores, cafes, exhibitions, showrooms, and modern interiors.
         </p>
       </div>
 
@@ -47,7 +47,7 @@ export const AboutPage: React.FC = () => {
           </div>
           <h3 className="text-lg font-bold text-[#0F1619]">Direct Support</h3>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            1-Year official warranty and direct WhatsApp guidance for mounting and content uploads.
+            Shipping included across India, optional 1-Year warranty (+₹950/-), and direct WhatsApp guidance for mounting and app setup.
           </p>
         </div>
       </div>

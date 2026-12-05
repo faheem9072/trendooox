@@ -31,6 +31,9 @@ export const HomePage: React.FC = () => {
     activeProducts.find((p) => p.id === 'fan-35cm') ||
     activeProducts[0];
 
+  const fanModels = activeProducts.filter((p) => p.id !== 'spotlight');
+  const spotlightProduct = activeProducts.find((p) => p.id === 'spotlight');
+
   const handleBuyTrending = () => {
     if (!trendingFan) return;
     addToCart(trendingFan.id, 1);
@@ -39,24 +42,83 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="w-full bg-white text-[#0F1619]">
-      {/* 1. Hero Section — India's Only 35 cm 2-Blade Model Highlight */}
+      {/* 1. Hero Section — 35 cm Product Photo First on Mobile & Desktop */}
       <section className="bg-gradient-to-b from-[#F3FAF0] via-[#F9FCF7] to-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Copy */}
-            <div className="lg:col-span-6 space-y-5 text-left">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Primary 35 cm Product Photo Showcase — First visible on open */}
+            {trendingFan && (
+              <div className="lg:col-span-6 order-1">
+                <div
+                  onClick={() => navigate(`/product/${trendingFan.id}`)}
+                  className="bg-white border-2 border-[#65D000]/50 hover:border-[#65D000] rounded-2xl p-5 sm:p-8 cursor-pointer text-left"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#0F1619] text-[#65D000]">
+                      #1 Trending in India
+                    </span>
+                    <span className="text-xs font-bold text-[#15803D] bg-[#F3FAF0] px-3 py-1 rounded-full border border-[#65D000]/40">
+                      35 cm – 2 Blade • Only at Findo
+                    </span>
+                  </div>
+
+                  <div className="w-full aspect-[4/3] bg-slate-50 rounded-xl p-4 sm:p-6 flex items-center justify-center mb-5">
+                    <img
+                      src={trendingFan.images[0]}
+                      alt={trendingFan.name}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-slate-100">
+                    <div>
+                      <span className="text-xs text-slate-500 block">Size &amp; Design</span>
+                      <span className="text-sm font-extrabold text-[#0F1619]">35 cm • 2 Blade</span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-slate-500 block">Price</span>
+                      <span className="text-sm font-extrabold text-[#16A34A]">
+                        ₹{trendingFan.price.toLocaleString('en-IN')}/-
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-slate-500 block">Shipping</span>
+                      <span className="text-sm font-extrabold text-[#0F1619]">Included</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Hero Copy & Quick Buy */}
+            <div className="lg:col-span-6 order-2 space-y-5 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F1619] text-[#65D000] text-xs font-bold tracking-wide">
                 <Flame className="w-3.5 h-3.5 fill-current" />
                 <span>{settings.heroBadge || '#1 TRENDING • EXCLUSIVE IN INDIA BY FINDO'}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F1619] leading-[1.12]">
-                {settings.heroHeadline || 'India’s Only 35 cm 2-Blade 3D Hologram LED Fan.'}
+                {settings.heroHeadline || '35 cm – 2 Blade 3D Hologram Fan.'}
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
                 {settings.heroSubtext}
               </p>
+
+              {/* Highlighted Features */}
+              <div className="flex flex-wrap gap-2">
+                {['Mobile App', 'WiFi connectivity', 'Bluetooth', 'Audio', 'Remote control'].map(
+                  (feat) => (
+                    <span
+                      key={feat}
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-200 text-[#0F1619]"
+                    >
+                      <Check className="w-3 h-3 text-[#16A34A]" />
+                      {feat}
+                    </span>
+                  )
+                )}
+              </div>
 
               {/* Exclusive Highlight Price Card */}
               {trendingFan && (
@@ -67,7 +129,7 @@ export const HomePage: React.FC = () => {
                     </span>
                     <div className="flex items-baseline gap-2.5 mt-1">
                       <span className="text-2xl sm:text-3xl font-extrabold text-[#0F1619]">
-                        ₹{trendingFan.price.toLocaleString('en-IN')}
+                        ₹{trendingFan.price.toLocaleString('en-IN')}/-
                       </span>
                       {trendingFan.originalPrice && trendingFan.originalPrice > trendingFan.price && (
                         <span className="text-sm text-slate-400 line-through">
@@ -75,7 +137,7 @@ export const HomePage: React.FC = () => {
                         </span>
                       )}
                       <span className="text-xs font-bold text-[#15803D] bg-[#E8F8DC] px-2.5 py-0.5 rounded-full">
-                        In Stock
+                        Shipping Included
                       </span>
                     </div>
                   </div>
@@ -94,12 +156,12 @@ export const HomePage: React.FC = () => {
                   onClick={() => navigate('/products')}
                   className="px-6 py-3.5 rounded-lg bg-[#0F1619] hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>View All Models (35 cm &amp; 42 cm)</span>
+                  <span>View All Models (35, 42 &amp; 45 cm)</span>
                   <ArrowRight className="w-4 h-4 text-[#65D000]" />
                 </button>
                 <a
                   href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                    `Hi ${brandName}, I want to order India's Exclusive 35 cm 2-Blade 3D Hologram LED Fan.`
+                    `Hi ${brandName}, I want to order India's Exclusive 35 cm 2-Blade 3D Hologram Fan (₹3,599/-).`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -117,56 +179,14 @@ export const HomePage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Truck className="w-4 h-4 text-[#16A34A] shrink-0" />
-                  <span>Free Shipping</span>
+                  <span>Shipping Included</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#16A34A] shrink-0" />
-                  <span>1-Year Warranty</span>
+                  <span>1-Yr Warranty +₹950</span>
                 </div>
               </div>
             </div>
-
-            {/* Right Hero Showcase */}
-            {trendingFan && (
-              <div className="lg:col-span-6">
-                <div
-                  onClick={() => navigate(`/product/${trendingFan.id}`)}
-                  className="bg-white border border-slate-200 hover:border-[#65D000] rounded-2xl p-6 sm:p-8 cursor-pointer text-left"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#0F1619] text-[#65D000]">
-                      #1 Trending in India
-                    </span>
-                    <span className="text-xs font-bold text-[#15803D] bg-[#F3FAF0] px-3 py-1 rounded-full border border-[#65D000]/40">
-                      Only Available at Findo
-                    </span>
-                  </div>
-
-                  <div className="w-full aspect-[4/3] bg-slate-50 rounded-xl p-4 sm:p-6 flex items-center justify-center mb-5">
-                    <img
-                      src={trendingFan.images[0]}
-                      alt={trendingFan.name}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-slate-100">
-                    <div>
-                      <span className="text-xs text-slate-500 block">Size</span>
-                      <span className="text-sm font-extrabold text-[#0F1619]">35 cm</span>
-                    </div>
-                    <div>
-                      <span className="text-xs text-slate-500 block">Design</span>
-                      <span className="text-sm font-extrabold text-[#0F1619]">2-Blade</span>
-                    </div>
-                    <div>
-                      <span className="text-xs text-slate-500 block">India Seller</span>
-                      <span className="text-sm font-extrabold text-[#16A34A]">Findo Only</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </section>
@@ -248,18 +268,18 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* 4. Full Product Catalogue Grid */}
+      {/* 4. 3D Hologram Fan Models Grid (Projector moved to bottom) */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 text-left">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#16A34A]">
-              Findo Storefront
+              3D Hologram Fan Lineup
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F1619] mt-1">
-              Shop Our Models
+              Shop Our 3D Hologram Fans
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Exclusive 35 cm 2-Blade Fan, 42 cm 2-Blade Fan, 4-Blade Pro Fan &amp; 35W Spotlight.
+              1. 35 cm – 2 Blade (₹3,599/-) • 2. 42 cm – 2 Blade (₹3,999/-) • 3. 45 cm – 4 Blade (₹9,999/-)
             </p>
           </div>
           <button
@@ -271,33 +291,30 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {activeProducts.map((product) => {
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {fanModels.map((product) => {
             const isTrending = Boolean(product.isTrending || product.id === 'fan-35cm');
             return (
               <div
                 key={product.id}
-                className={`rounded-2xl bg-white p-5 flex flex-col justify-between text-left ${
-                  isTrending
+                className={`rounded-2xl bg-white p-5 sm:p-6 flex flex-col justify-between text-left ${isTrending
                     ? 'border-2 border-[#65D000]'
                     : 'border border-slate-200 hover:border-slate-300'
-                }`}
+                  }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                        isTrending
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isTrending
                           ? 'bg-[#0F1619] text-[#65D000]'
                           : 'bg-[#F3FAF0] text-[#15803D] border border-[#65D000]/30'
-                      }`}
+                        }`}
                     >
-                      {isTrending ? 'Trending #1 • India Only' : product.power || 'Findo Hardware'}
+                      {isTrending ? 'Trending #1 • India Only' : product.power || '3D Hologram Fan'}
                     </span>
                     <span
-                      className={`text-[11px] font-semibold ${
-                        product.stock > 0 ? 'text-[#16A34A]' : 'text-slate-500'
-                      }`}
+                      className={`text-[11px] font-semibold ${product.stock > 0 ? 'text-[#16A34A]' : 'text-slate-500'
+                        }`}
                     >
                       {product.stock > 0 ? `Stock: ${product.stock}` : 'Out of Stock'}
                     </span>
@@ -316,19 +333,15 @@ export const HomePage: React.FC = () => {
 
                   <h3
                     onClick={() => navigate(`/product/${product.id}`)}
-                    className="text-base font-bold text-[#0F1619] mb-1.5 cursor-pointer hover:text-[#15803D]"
+                    className="text-lg font-extrabold text-[#0F1619] mb-2 cursor-pointer hover:text-[#15803D]"
                   >
                     {product.name}
                   </h3>
 
-                  <p className="text-xs text-slate-600 mb-4 leading-relaxed line-clamp-3">
-                    {product.shortDescription}
-                  </p>
-
-                  <ul className="space-y-1 mb-4 text-xs text-slate-700">
-                    {product.highlights.slice(0, 2).map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-[#16A34A] shrink-0 mt-0.5" />
+                  <ul className="space-y-1.5 mb-5 text-xs sm:text-sm text-slate-700">
+                    {product.highlights.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -338,8 +351,8 @@ export const HomePage: React.FC = () => {
                 <div className="pt-3 border-t border-slate-100 space-y-3">
                   <div className="flex items-baseline justify-between">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-extrabold text-[#0F1619]">
-                        ₹{product.price.toLocaleString('en-IN')}
+                      <span className="text-2xl font-extrabold text-[#0F1619]">
+                        ₹{product.price.toLocaleString('en-IN')}/-
                       </span>
                       {product.originalPrice && product.originalPrice > product.price && (
                         <span className="text-xs text-slate-400 line-through">
@@ -347,7 +360,7 @@ export const HomePage: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-500">Free Shipping</span>
+                    <span className="text-[11px] font-semibold text-[#15803D]">Shipping Included</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -370,6 +383,16 @@ export const HomePage: React.FC = () => {
               </div>
             );
           })}
+        </div>
+
+        {/* Warranty, Shipping & GST Notice */}
+        <div className="mt-6 rounded-xl bg-[#F3FAF0] border border-[#65D000]/40 px-4 py-3.5 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+          <span className="font-bold text-[#0F1619]">
+            NB: 1 year warranty will be ₹950/- additional
+          </span>
+          <span className="text-slate-700 font-medium">
+            Above products include shipping (GST is additional if required)
+          </span>
         </div>
       </section>
 
@@ -449,19 +472,19 @@ export const HomePage: React.FC = () => {
             {[
               {
                 q: 'Is the 35 cm 2-Blade model sold only by Findo in India?',
-                a: 'Yes. The compact 35 cm 2-Blade edition is stocked and sold exclusively in India by Findo, backed by our 1-year official warranty.',
+                a: 'Yes. The compact 35 cm – 2 Blade edition is stocked and sold exclusively in India by Findo (₹3,599/- including shipping).',
               },
               {
-                q: 'What is the difference between 35 cm 2-Blade and 42 cm 2-Blade?',
-                a: 'The 35 cm model is compact for counters, shelves, and small storefronts, while the 42 cm 2-Blade offers a wider 16.5-inch floating projection for larger walls and lobbies.',
+                q: 'What is included with warranty, shipping, and GST?',
+                a: 'All listed product prices include pan-India shipping. 1-Year official warranty is optional at ₹950/- additional, and GST is additional if required.',
+              },
+              {
+                q: 'What is the difference between 35 cm, 42 cm, and 45 cm 4-Blade?',
+                a: '35 cm (₹3,599/-) & 42 cm Detachable (₹3,999/-) are 2-Blade fans with Mobile App, WiFi, Bluetooth, Audio & Remote Control. The 45 cm 4-Blade (₹9,999/-) adds Live Screen Sharing & Sync / Wall-Making Capability.',
               },
               {
                 q: 'Can I upload my own shop logo or offer text?',
-                a: 'Yes. You can upload any logo (PNG/JPG), promotional video (MP4), or animated GIF directly from your smartphone over WiFi.',
-              },
-              {
-                q: 'How long does delivery take across India?',
-                a: 'Orders ship within 24–48 business hours and arrive across India in 3–7 business days with tracking details.',
+                a: 'Yes. You can upload any logo (PNG/JPG), promotional video (MP4), or animated GIF directly from your smartphone Mobile App over WiFi.',
               },
             ].map((item, idx) => (
               <div
@@ -480,6 +503,60 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* 7. Bottom Section — Projector / 35W Spotlight Photo at Very Bottom */}
+      {spotlightProduct && (
+        <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200 text-left">
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+            <div className="md:col-span-5">
+              <div
+                onClick={() => navigate(`/product/${spotlightProduct.id}`)}
+                className="w-full aspect-[4/3] rounded-xl bg-white border border-slate-200 p-6 flex items-center justify-center cursor-pointer"
+              >
+                <img
+                  src={spotlightProduct.images[0]}
+                  alt={spotlightProduct.name}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-7 space-y-4">
+              <span className="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F3FAF0] text-[#15803D] border border-[#65D000]/30">
+                {spotlightProduct.power || '35W LED Spotlight'}
+              </span>
+              <h2
+                onClick={() => navigate(`/product/${spotlightProduct.id}`)}
+                className="text-xl sm:text-2xl font-extrabold text-[#0F1619] cursor-pointer hover:text-[#15803D]"
+              >
+                {spotlightProduct.name}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {spotlightProduct.shortDescription}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <span className="text-2xl font-extrabold text-[#0F1619]">
+                  ₹{spotlightProduct.price.toLocaleString('en-IN')}/-
+                </span>
+                <button
+                  onClick={() => navigate(`/product/${spotlightProduct.id}`)}
+                  className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F1619] cursor-pointer"
+                >
+                  View Details
+                </button>
+                <button
+                  onClick={() => addToCart(spotlightProduct.id, 1)}
+                  disabled={spotlightProduct.stock <= 0}
+                  className="px-4 py-2.5 rounded-lg bg-[#0F1619] hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#65D000]" />
+                  <span>Add to Cart</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 };
