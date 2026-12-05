@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ShopProvider, useShop } from './context/ShopContext';
 import { Navbar } from './components/Navbar';
 import { CartDrawer } from './components/CartDrawer';
@@ -16,15 +16,116 @@ import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { PolicyPage } from './pages/PolicyPage';
 
+const SITE_ORIGIN = 'https://getfindo.in';
+
+const ROUTE_SEO: Record<string, { title: string; description: string; robots?: string }> = {
+  '/': {
+    title: 'Findo — 3D Hologram LED Fans & Smart Lighting Store',
+    description:
+      'Findo official online store in India. Shop 35 cm & 42 cm 2-Blade and 4-Blade 3D Hologram LED Fans and 35W LED Projection Spotlights with pan-India delivery.',
+  },
+  '/products': {
+    title: 'Products — Findo 3D Hologram LED Fans & Lighting',
+    description:
+      'Explore Findo 35 cm 2-Blade, 42 cm 2-Blade, 4-Blade 3D Hologram LED Fans and 35W LED Spotlights for retail displays, cafes, and showrooms.',
+  },
+  '/about': {
+    title: 'About Findo — 3D Hologram Display Technology in India',
+    description:
+      'Learn about Findo, India’s dedicated brand for commercial 3D Hologram LED Fans and precision architectural LED spotlights.',
+  },
+  '/contact': {
+    title: 'Contact Findo — Support & Bulk Orders',
+    description:
+      'Contact Findo support at +91 70253 87764 or findohub7@gmail.com for product demos, installation help, and wholesale inquiries.',
+  },
+  '/checkout': {
+    title: 'Checkout — Findo',
+    description: 'Complete your Findo order securely via Razorpay, UPI, or Cash on Delivery.',
+    robots: 'noindex, nofollow',
+  },
+  '/admin': {
+    title: 'Store Admin — Findo',
+    description: 'Findo store administration.',
+    robots: 'noindex, nofollow',
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy — Findo',
+    description: 'Findo official privacy policy.',
+  },
+  '/terms': {
+    title: 'Terms & Conditions — Findo',
+    description: 'Findo official terms and conditions.',
+  },
+  '/refund-policy': {
+    title: 'Refund & Cancellation Policy — Findo',
+    description: 'Findo official refund and return policy.',
+  },
+  '/shipping-policy': {
+    title: 'Shipping Policy — Findo',
+    description: 'Findo pan-India shipping and delivery policy.',
+  },
+};
+
+function upsertMetaTag(name: string, content: string) {
+  let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
+
+function upsertCanonical(href: string) {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'canonical';
+    document.head.appendChild(link);
+  }
+  link.href = href;
+}
+
 const AppContent: React.FC = () => {
-  const { currentPath } = useShop();
+  const { currentPath, products } = useShop();
+
+  const cleanPath =
+    currentPath.length > 1 && currentPath.endsWith('/')
+      ? currentPath.slice(0, -1)
+      : currentPath || '/';
+
+  useEffect(() => {
+    // Unknown/legacy routes (e.g. cached URLs from previous brand) are marked noindex so search engines drop them.
+    let meta = ROUTE_SEO[cleanPath];
+    let canonicalPath = cleanPath;
+
+    if (!meta && cleanPath.startsWith('/product/')) {
+      const id = cleanPath.replace('/product/', '');
+      const matched = products.find((p) => p.id === id);
+      if (matched) {
+        meta = {
+          title: `${matched.name} — Findo`,
+          description: matched.tagline || `${matched.name} available at Findo official online store.`,
+        };
+      }
+    }
+
+    if (!meta) {
+      meta = {
+        ...ROUTE_SEO['/'],
+        robots: 'noindex, follow',
+      };
+      canonicalPath = '/';
+    }
+
+    document.title = meta.title;
+    upsertMetaTag('description', meta.description);
+    upsertMetaTag('robots', meta.robots || 'index, follow');
+    upsertCanonical(`${SITE_ORIGIN}${canonicalPath === '/' ? '/' : canonicalPath}`);
+  }, [cleanPath, products]);
 
   const renderCurrentRoute = () => {
-    const cleanPath =
-      currentPath.length > 1 && currentPath.endsWith('/')
-        ? currentPath.slice(0, -1)
-        : currentPath;
-
     if (cleanPath === '/' || cleanPath === '') {
       return <HomePage />;
     }
